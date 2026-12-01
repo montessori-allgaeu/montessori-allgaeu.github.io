@@ -32,8 +32,8 @@ describe("site content", () => {
     expect(principles.map((principle) => principle.title)).toEqual([
       "Montessori leben",
       "Kind im Mittelpunkt",
-      "Konflikte annehmen",
-      "Gemeinsam lernen",
+      "Schwieriges ansprechen",
+      "Wille zur Weiterentwicklung",
     ]);
   });
 

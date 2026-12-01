@@ -29,7 +29,7 @@ Bei widersprüchlichen Aussagen gilt folgende Reihenfolge:
 4. Inhalte, Bilder und Fakten der früheren Website, sofern sie überprüft wurden.
 5. Websites anderer Montessori-Einrichtungen nur als Vergleich und Inspiration, niemals als inhaltliche oder gestalterische Autorität.
 
-Das [Arbeitsdokument der Prinzipien](https://docs.google.com/document/d/1dAD0VGA0Y4vw9a6cyX-QLYcuti-vKgGgbkVNVyUF1qc/edit) befindet sich noch im Beta-Stadium. Die Prinzipien sind beschlossen, werden bereits gelebt und sollen transparent weiterentwickelt werden.
+Version 1.0 der Prinzipien wurde am 30. November 2026 beschlossen. Die Prinzipien werden bereits gelebt und sollen transparent weiterentwickelt werden.
 
 ## Wichtige begriffliche Trennung
 
@@ -41,14 +41,14 @@ Montessori beschreibt den pädagogischen Ansatz: Orientierung am Kind, Eigenakti
 
 Die Prinzipien sind keine allgemeinen Werte und kein Unterkapitel der Montessori-Pädagogik. Sie beschreiben, wie Menschen mit Aufgaben und Verantwortung innerhalb der Gemeinschaft handeln und Entscheidungen treffen.
 
-Sie gelten über alle fünf Säulen hinweg, unter anderem für Vorstand, Leitung, Pädagog:innen, Elternbeirat und Schülersprecher:innen. Deshalb gehören sie in der Website-Architektur unter **Gemeinschaft**, nicht unter **Montessori**.
+Die Prinzipien leiten die Entscheidungen von Vorstand, pädagogischem Team, Verwaltung, Elternbeirat und Schülersprechern. Deshalb gehören sie in der Website-Architektur unter **Gemeinschaft**, nicht unter **Montessori**.
 
-Die vier aktuell veröffentlichten Prinzipien sind:
+Die vier Prinzipien in Version 1.0 sind:
 
 1. Montessori leben
 2. Kind im Mittelpunkt
-3. Konflikte annehmen
-4. Gemeinsam lernen
+3. Schwieriges ansprechen
+4. Wille zur Weiterentwicklung
 
 Die Prinzipien bestimmen das Handeln und sind für alle Menschen mit Aufgaben und Verantwortung in der Monte verbindlich, auch wenn eine Entscheidung kurzfristig unbequem ist oder einen persönlichen Verzicht verlangt. Die Präambel begründet dies mit zwei zusammengehörigen Gedanken: Ihre konsequente Anwendung soll über viele Entscheidungen hinweg die Kinder und die Monte langfristig stärken; zugleich halten sie fest, wie die Monte als Gemeinschaft sein will, auch bei einem unerwünschten Ergebnis. Maßstab sind die gemeinsamen Prinzipien, nicht persönliche Vorlieben. Sie sind dennoch keine unveränderliche Doktrin: Wirkung beobachten, Feedback einholen und nachvollziehbar iterieren gehört ausdrücklich dazu.
 
@@ -389,7 +389,7 @@ Die Hauptnavigation ist bestätigt:
 | Kosten                 | `/kennenlernen/kosten/`                     | Geld, Einlage, Verein und Mitarbeit transparent machen                    |
 | Häufige Fragen         | `/kennenlernen/haeufige-fragen/`            | Missverständnisse und schwierige Fragen direkt beantworten                |
 | Gemeinschaft           | `/gemeinschaft/`                            | Verein, Mitwirkung, fünf Säulen und Zusammenhalt zeigen                   |
-| Prinzipien             | `/gemeinschaft/prinzipien/`                 | Entscheidungsprinzipien veröffentlichen und Beta-Status erklären          |
+| Unsere Prinzipien      | `/gemeinschaft/prinzipien/`                 | Beschlossene Entscheidungsprinzipien mit Geltungsbereich veröffentlichen  |
 | Team                   | `/gemeinschaft/team/`                       | Menschen und pädagogische Präsenz sichtbar machen                         |
 | Elternbeirat           | `/gemeinschaft/elternbeirat/`               | Elternvertretung, Mitwirkung und direkte Ansprechpersonen zeigen          |
 | Vorstand & Verein      | `/gemeinschaft/traeger-verein/`             | Eigentum, Verantwortung und demokratische Struktur erklären               |
@@ -514,7 +514,7 @@ Wichtige Pfade:
 - Die Sitemap wurde bestätigt.
 - Die Content-Architektur und Abschnittsreihenfolge wurden bestätigt.
 - Die Prinzipien wurden ausdrücklich von „Montessori“ nach „Gemeinschaft“ verschoben.
-- Prinzipien werden als Beta gekennzeichnet, aber bereits vollständig und öffentlich gelebt.
+- Die am 30. November 2026 beschlossene Version 1.0 ist über „Unsere Prinzipien“ im Hauptmenü unter **Gemeinschaft** erreichbar. Die Startseite, **Gemeinschaft** und **Arbeiten bei uns** verlinken sie dort, wo sie die Prinzipien erläutern.
 - Designrichtung 1 wurde ausgewählt und für die gesamte Website umgesetzt.
 - Die Typografie folgt dem Corporate Design: Unica One prägt Headlines und ausgewählte Display-Elemente, Krub Fließtext und UI. Beide Schriften werden lokal ausgeliefert.
 - Das Corporate-Design-Manual von 2021 ist die verbindliche Quelle für Logo, Typografie und

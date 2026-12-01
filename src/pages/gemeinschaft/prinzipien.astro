@@ -10,15 +10,16 @@ import { principles } from "@/data/site";
   <PageIntro
     eyebrow="Gemeinschaft · Prinzipien"
     title="So treffen wir Entscheidungen."
-    intro="Unsere Prinzipien gelten für alle Menschen mit Aufgaben und Verantwortung – über alle fünf Säulen hinweg."
+    intro="Version 1.0 · Beschlossen am 30. November 2026"
   />
 
   <section class="section section--compact" aria-labelledby="principles-intro-title">
     <div class="container grid-2 principles-intro">
       <div>
-        <h2 id="principles-intro-title">Unsere Prinzipien bestimmen unser Handeln.</h2>
+        <h2 id="principles-intro-title">Geltungsbereich</h2>
         <p class="lead">
-          Sie sind für alle verbindlich, die Aufgaben und Verantwortung in der Monte übernehmen.
+          Die Prinzipien leiten die Entscheidungen von Vorstand, pädagogischem Team, Verwaltung,
+          Elternbeirat und Schülersprechern.
         </p>
       </div>
       <div class="principles-intro__body">
@@ -48,7 +49,7 @@ import { principles } from "@/data/site";
             <h2>{principle.title}</h2>
             <div class="principle-columns">
               <div>
-                <h3>Was es ist</h3>
+                <h3>Das ist es</h3>
                 <ul>
                   {principle.is.map((item) => (
                     <li>{item}</li>
@@ -56,7 +57,7 @@ import { principles } from "@/data/site";
                 </ul>
               </div>
               <div>
-                <h3>Was es nicht ist</h3>
+                <h3>Das ist es nicht</h3>
                 <ul>
                   {principle.isNot.map((item) => (
                     <li>{item}</li>
@@ -122,9 +123,11 @@ import { principles } from "@/data/site";
           jungen Menschen ernst zu nehmen. Eine gute Note ist willkommen, aber nicht der oberste Maßstab.
         </p>
         <p>
-          <strong>#3 Konflikte annehmen</strong> und <strong>#4 Gemeinsam lernen</strong> helfen uns,
-          Sorgen weder abzuwerten noch ihnen automatisch zu folgen. Wir machen Lernstand und Anforderungen
-          transparent, beobachten die Wirkung und passen gezielt an.
+          <strong>#3 Schwieriges ansprechen</strong> und <strong
+            >#4 Wille zur Weiterentwicklung</strong
+          >
+          helfen uns, Sorgen weder abzuwerten noch ihnen automatisch zu folgen. Wir machen Lernstand und
+          Anforderungen transparent, beobachten die Wirkung und passen gezielt an.
         </p>
         <h3>Mögliche nächste Schritte</h3>
         <p>
@@ -140,7 +143,7 @@ import { principles } from "@/data/site";
   <CTASection
     eyebrow="Lebende Prinzipien"
     title="Beschlossen heißt nicht fertig."
-    text="Wir leben diese Beta-Version bereits und entwickeln sie aus Erfahrung weiter. Änderungen sollen nicht leise passieren, sondern nachvollziehbar und mit Blick auf ihre Wirkung."
+    text="Wir leben diese Prinzipien und entwickeln sie aus Erfahrung weiter. Änderungen sollen nicht leise passieren, sondern nachvollziehbar und mit Blick auf ihre Wirkung."
     primaryHref="/gemeinschaft/"
     primaryLabel="Zur Gemeinschaft"
     secondaryHref="/kontakt/"

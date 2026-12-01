@@ -5,7 +5,7 @@ export default {
   path: "/gemeinschaft/prinzipien/",
   title: "Unsere vier Entscheidungsprinzipien",
   description:
-    "Die vier Entscheidungsprinzipien der Montessori Allgäu: Montessori leben, Kind im Mittelpunkt, Konflikte annehmen und gemeinsam lernen – mit klarem Ist und Ist nicht.",
+    "Die vier Entscheidungsprinzipien der Montessori Allgäu in Version 1.0: Montessori leben, Kind im Mittelpunkt, Schwieriges ansprechen und Wille zur Weiterentwicklung.",
   breadcrumbLabel: "Prinzipien",
   cardEyebrow: "GEMEINSCHAFT · PRINZIPIEN",
   cardTitle: "So treffen wir Entscheidungen.",
