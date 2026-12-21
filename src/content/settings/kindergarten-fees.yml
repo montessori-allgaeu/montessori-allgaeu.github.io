@@ -1,4 +1,5 @@
-intro: Die aufgeführten Beiträge gelten ab 1. September 2026 und richten sich nach der täglich gebuchten Betreuungszeit.
+validFrom: "2026-09-01"
+intro: Die Beiträge richten sich nach der täglich gebuchten Betreuungszeit.
 rows:
   - label: 4 bis unter 5 Stunden
     amount: 190 €
@@ -16,4 +17,6 @@ rows:
     amount: 240 €
     effectiveAmount: 140 €
 subsidyAmount: 100 €
-subsidyNote: "Bis zum 31. Dezember 2026 reduziert der bayerische Beitragszuschuss den Elternbeitrag für zuschussberechtigte Kinder automatisch um 100 € pro Monat. Ein Antrag der Eltern ist nicht erforderlich. Bis zu diesem Stichtag gilt der Zuschuss ab 1. September des Jahres, in dem das Kind drei Jahre alt wird, längstens bis zur Einschulung."
+subsidyUntil: "2026-12-31"
+subsidyNote: Der Zuschuss wird automatisch vom Monatsbeitrag abgezogen. Er gilt für berechtigte Kinder ab dem 1. September des Jahres, in dem sie drei Jahre alt werden, längstens bis zur Einschulung. Ein Antrag ist nicht nötig.
+subsidyAfterNote: Die bisherigen Mittel für den Beitragszuschuss fließen in den Qualitätsbonus für die Träger der Einrichtungen.

@@ -90,6 +90,8 @@ for (const width of [1440, 390]) {
       .getByRole("combobox", { name: "Kategorie", exact: true })
       .selectOption("Informationsabend");
     await page.getByLabel("Datum", { exact: true }).fill("2027-02-24");
+    await page.getByLabel("Zielgruppe", { exact: true }).selectOption("Pädagogik & Ausbildung");
+    await page.getByLabel("Anmeldeschluss", { exact: true }).fill("2027-02-17");
     await page.getByRole("textbox", { name: "Uhrzeit", exact: true }).fill("16:00 bis 18:30 Uhr");
     await page
       .getByRole("textbox", { name: "Ort", exact: true })
@@ -101,6 +103,8 @@ for (const width of [1440, 390]) {
       "gemeinsamer Kennenlernnachmittag",
     );
     await expect(preview).toContainText("Informationsabend");
+    await expect(preview).toContainText("Pädagogik & Ausbildung");
+    await expect(preview).toContainText("17. Februar 2027");
     await expect(preview).toContainText("Mittwoch, 24. Februar 2027");
     await expect(preview).toContainText("16:00 bis 18:30 Uhr");
     await expect(preview).toContainText("Großer Raum im Kindergarten");

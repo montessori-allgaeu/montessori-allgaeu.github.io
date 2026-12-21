@@ -97,6 +97,9 @@ for (const width of [1440, 390]) {
     await page
       .getByRole("textbox", { name: "Monatlicher Beitragszuschuss", exact: true })
       .fill("120 €");
+    await page.getByLabel("Gültig ab", { exact: true }).fill("2027-01-01");
+    await page.getByLabel("Gültig bis einschließlich", { exact: true }).fill("2027-12-31");
+    await page.getByLabel("Zuschuss bis einschließlich", { exact: true }).fill("2027-06-30");
     await page.getByRole("textbox", { name: "Grundbeitrag", exact: true }).first().fill("205 €");
     await expect(table.locator(".computed-value").first()).toContainText("85 €");
     await dragItem(
@@ -114,6 +117,11 @@ for (const width of [1440, 390]) {
     await page.screenshot({ path: `test-results/cost-table-${width}.png`, fullPage: true });
     const data = await save(page, requests);
     expect(data.subsidyAmount).toBe("120 €");
+    expect(data).toMatchObject({
+      validFrom: "2027-01-01",
+      validUntil: "2027-12-31",
+      subsidyUntil: "2027-06-30",
+    });
     expect(data.rows).toEqual([
       { label: "5 bis unter 6 Stunden", amount: "202,50 €", effectiveAmount: "82,50 €" },
       { label: "4 bis unter 5 Stunden", amount: "205 €", effectiveAmount: "85 €" },

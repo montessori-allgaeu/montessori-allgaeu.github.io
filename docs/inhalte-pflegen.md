@@ -4,19 +4,30 @@ Die [Monte-Verwaltung](https://verwaltung.montessori-allgaeu.de) ersetzt Pages C
 
 ## Speichern und Veröffentlichung
 
-Eine Änderung wird mit **Speichern** zur Prüfung und automatischen Veröffentlichung übergeben. Es gibt keine Entwürfe, Freigaben oder gesonderte Veröffentlichung. Einträge sind vorhanden oder gelöscht. **Löschen** entfernt einen Eintrag nach Bestätigung aus der Verwaltung und über denselben geprüften Veröffentlichungsweg von der Website. Es gibt kein Ausblenden oder Einblenden. Fest verknüpfte Pflichtunterlagen, Einstellungen und das letzte Angebot des aktiven Nachmittagsprogramms können nicht gelöscht werden. Frühere Inhalte bleiben in der Git-Historie wiederherstellbar; Medien werden beim Löschen eines Eintrags nicht automatisch entfernt.
+Eine Änderung wird mit **Speichern** zur Prüfung und automatischen Veröffentlichung übergeben. Es gibt keine Entwürfe, Freigaben oder gesonderte Veröffentlichung. Einträge sind vorhanden oder gelöscht. **Löschen** entfernt einen Eintrag nach Bestätigung aus der Verwaltung und über denselben geprüften Veröffentlichungsweg von der Website. Es gibt kein Ausblenden oder Einblenden. Fest verknüpfte Pflichtunterlagen, Einstellungen und das letzte Angebot des aktiven Nachmittagsprogramms können nicht gelöscht werden. Frühere Inhalte bleiben in der Git-Historie wiederherstellbar. Nach erfolgreicher Veröffentlichung entfällt bei einem gelöschten Download auch der PDF-Direktlink auf der Website. Das Original bleibt im öffentlichen Git-Repository. Bereits heruntergeladene oder zwischengespeicherte Kopien bleiben möglich.
 
 Die Verwaltung zeigt getrennt an, ob eine Änderung geprüft wird, gespeichert ist oder bereits auf der Website sichtbar ist. Der Inhalt wird erst nach erfolgreichen Prüfungen nach `main` geschrieben. Die Website erhält anschließend das geprüfte Ergebnis. Bei Fehlern bleiben zuvor veröffentlichte Inhalte online; ein fehlgeschlagener Auftrag kann nach Behebung wiederholt werden. Gleichzeitige Änderungen derselben Datei führen zu einem sichtbaren Konflikt statt zu stillen Überschreibungen.
 
 Die redaktionellen Daten und Medien bleiben im GitHub-Repository. Benutzer, Passkeys, Sitzungen und Einladungen liegen getrennt im privaten Verwaltungsbackend. Für das Team ist kein GitHub-Zugang erforderlich.
 
+## Aktualität prüfen
+
+Die Übersicht zeigt Hinweise mit einem direkten Link zum jeweiligen Eintrag. Die Prüfung läuft nach Berliner Datum und ändert keine Inhalte.
+
+- Ab 30 Tagen vor Ablauf erscheinen die Anmeldefristen für Schule und Kindergarten, das Bewerbungsende sowie hinterlegte Enddaten für Gebühren, Einlage, Mitgliedschaft und Beitragszuschuss. Der letzte Tag zählt noch zur Frist.
+- Beim Nachmittagsprogramm dient der Schuljahreswechsel Anfang August als Orientierung. Der Hinweis beginnt 30 Tage vor Ende Juli.
+- Eine Stelle ohne Bewerbungsende erscheint nach 90 Tagen zur Prüfung.
+- Bei Dokumenten zählt konservativ das Ende des im Stand genannten Jahres. Liegt es mehr als zwei Jahre zurück, erscheint eine Rückfrage. Ohne erkennbare Jahreszahl wird kein Datum angenommen.
+
 ## Inhaltsbereiche und gemeinsame Verwendung
 
 ### Termine
 
-Titel, Kategorie, Datum, Uhrzeit, Ort und Beschreibung werden zentral gepflegt. Die Uhrzeit bleibt ein Textfeld, beispielsweise „19:00 Uhr“ oder „Uhrzeit über die interne Einladung“. Vergangene Termine werden in der Verwaltung getrennt angezeigt; auf der vollständigen Terminseite bleiben sie bis zum Löschen vorhanden.
+Titel, Kategorie, Zielgruppe, Datum, Uhrzeit, Ort und Beschreibung werden zentral gepflegt. Bei Hospitationen mit Anmeldung den letzten möglichen Tag als **Anmeldeschluss** eintragen. Im Text genügt der Anmeldeweg. Die Frist darf nicht nach dem Termin liegen. Bei einer Vorlage die Frist neu setzen.
 
-Der Hinweis auf **Kennenlernen** wählt beim Seitenaufruf den nächsten Termin der Kategorien **Kennenlernen** oder **Informationsabend**. Maßgeblich ist Europe/Berlin. Ein Termin bleibt am Veranstaltungstag berücksichtigt; bei gleichem Datum entscheidet der Titel. Ohne passenden Termin oder ohne JavaScript bleibt **Termine ansehen** erreichbar.
+Der öffentliche Kalender zeigt die heutigen und kommenden Termine chronologisch. Die Auswahl nach Zielgruppe schließt Termine für **Alle** ein. Nach dem Anmeldeschluss bleibt der Termin bis einschließlich zum Veranstaltungstag mit dem Hinweis **Anmeldung geschlossen** sichtbar. Die Verwaltung bietet vergangene Termine separat als Vorlagen an.
+
+Der Hinweis auf **Kennenlernen** wählt den nächsten Termin der Kategorien **Kennenlernen** oder **Informationsabend** für **Familien** oder **Alle**. Maßgeblich ist Europe/Berlin. Nach Anmeldeschluss rückt der nächste noch offene Termin nach. Ohne Anmeldeschluss zählt der Veranstaltungstag mit. Bei gleichem Datum entscheidet der Titel. Ohne passenden Termin oder ohne JavaScript bleibt **Termine ansehen** erreichbar.
 
 ### Menschen
 
@@ -34,7 +45,7 @@ Einleitung, Hintergrund, Aufgaben, Profil, Leistungen und Bewerbungsabschluss st
 
 ### Downloads
 
-Titel, Stand, Hinweis, Gruppe und Reihenfolge werden beim Dokument gepflegt. Dateityp und tatsächliche Dateigröße ergänzt die Website. Die Anmeldeunterlagen für Schule und Kindergarten sowie die Vereinsbeitrittserklärung sind zentral verknüpft. **Datei ersetzen** aktualisiert ihre Verwendung auf Aufnahme-, Kosten-, Vereins- und Spendenseiten. Diese drei Einträge können ersetzt, aber nicht gelöscht werden.
+Titel, Stand, Hinweis, Gruppe und Reihenfolge werden beim Dokument gepflegt. Dateityp und tatsächliche Dateigröße ergänzt die Website. Die Anmeldeunterlagen für Schule und Kindergarten sowie die Vereinsbeitrittserklärung sind zentral verknüpft. **Datei ersetzen** aktualisiert ihre Verwendung auf Aufnahme-, Kosten-, Vereins- und Spendenseiten. Diese drei Einträge können ersetzt, aber nicht gelöscht werden. Vorlagen übernehmen Texte und Angaben. Eine Kopie braucht eine eigene PDF, bei Personen bleibt das Foto zunächst leer.
 
 Die beiden bisher ausgeblendeten Kindergarten-Stellen und **Freiraum zur Entfaltung** ohne PDF wurden beim Entfernen des Sichtbarkeitsstatus gelöscht. Ihre früheren Inhalte bleiben in der Git-Historie erhalten.
 
@@ -52,7 +63,7 @@ Kontaktdaten und Anschrift werden einmal gepflegt und auf Kontakt-, Aufnahme-, K
 
 Aufnahmejahr und Anmeldeschluss werden für Schule und Kindergarten unabhängig gepflegt. Beim Kindergarten gilt die Schreibweise `2027/2028`, bei der Schule `2027/28`. Diese Jahresangaben werden nicht automatisch mit dem Ganztagsjahr gleichgesetzt.
 
-Gebühren, Zuschüsse, Einlage, Elternarbeit und Vereinsbeiträge bleiben redaktionell bearbeitbar. Bei numerischen Eurobeträgen berechnet die Verwaltung den effektiven Kindergartenbeitrag aus Grundbeitrag und Zuschuss. Redaktionelle Sonderangaben bleiben möglich. Zeitbezogene Werte müssen durch aktuelle Verträge oder verbindliche Beschlüsse gedeckt sein.
+Gebühren, Zuschüsse, Einlage, Elternarbeit und Vereinsbeiträge bleiben redaktionell bearbeitbar. Bei Schulgeld, Kindergartenbeiträgen, Einlage und Mitgliedschaft lassen sich bestätigte Gültigkeitszeiträume eintragen. Die Vereinsbeiträge werden auf **Kosten** und **Vorstand & Verein** gleichzeitig aktualisiert. Der Kindergartenzuschuss hat ein eigenes Enddatum. Am Folgetag entfallen die reduzierten Beträge auf der Website. Die Zeitangabe für den anschließenden Hinweis wird aus dem Enddatum berechnet. Bei numerischen Eurobeträgen berechnet die Verwaltung den effektiven Kindergartenbeitrag aus Grundbeitrag und Zuschuss. Redaktionelle Sonderangaben bleiben möglich. Zeitbezogene Werte müssen durch aktuelle Verträge oder verbindliche Beschlüsse gedeckt sein.
 
 ### Spenden
 

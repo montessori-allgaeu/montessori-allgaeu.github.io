@@ -1,4 +1,10 @@
-import type { ContentDefinition } from "./content-model";
+import type { ContentDefinition, EditorField } from "./content-model";
+import { eventAudiences } from "../data/introduction-events";
+
+const validityFields = [
+  { key: "validFrom", label: "Gültig ab", type: "date", optional: true },
+  { key: "validUntil", label: "Gültig bis einschließlich", type: "date", optional: true },
+] satisfies EditorField[];
 
 export const contentFieldDefinitions = [
   {
@@ -40,10 +46,23 @@ export const contentFieldDefinitions = [
         ],
       },
       {
+        key: "audience",
+        label: "Zielgruppe",
+        type: "select",
+        options: eventAudiences.map((value) => ({ value, label: value })),
+      },
+      {
         key: "date",
         label: "Datum",
         type: "date",
         defaultValue: "",
+      },
+      {
+        key: "registrationDeadline",
+        label: "Anmeldeschluss",
+        type: "date",
+        optional: true,
+        description: "Falls eine Anmeldung nötig ist, den letzten möglichen Tag wählen.",
       },
       {
         key: "time",
@@ -1211,6 +1230,7 @@ export const contentFieldDefinitions = [
     directory: "src/content/settings",
     singleton: "school-fees",
     fields: [
+      ...validityFields,
       {
         key: "intro",
         label: "Einleitung zum Schulgeld",
@@ -1248,6 +1268,7 @@ export const contentFieldDefinitions = [
     directory: "src/content/settings",
     singleton: "kindergarten-fees",
     fields: [
+      ...validityFields,
       {
         key: "intro",
         label: "Einleitung",
@@ -1289,9 +1310,24 @@ export const contentFieldDefinitions = [
         type: "text",
       },
       {
+        key: "subsidyUntil",
+        label: "Zuschuss bis einschließlich",
+        type: "date",
+        optional: true,
+        description:
+          "Nach diesem Tag zeigt die Website nur noch den Grundbeitrag. Ohne Datum gilt der Zuschuss unbefristet.",
+      },
+      {
         key: "subsidyNote",
         label: "Hinweis zum Beitragszuschuss",
         type: "textarea",
+      },
+      {
+        key: "subsidyAfterNote",
+        label: "Hinweis für die Zeit danach",
+        type: "textarea",
+        optional: true,
+        description: "Die Website ergänzt das Datum des Folgetags automatisch.",
       },
     ],
   },
@@ -1307,6 +1343,7 @@ export const contentFieldDefinitions = [
         label: "Elterneinlage",
         type: "object",
         fields: [
+          ...validityFields,
           {
             key: "intro",
             label: "Einleitung",
@@ -1425,6 +1462,7 @@ export const contentFieldDefinitions = [
         label: "Vereinsmitgliedschaft",
         type: "object",
         fields: [
+          ...validityFields,
           {
             key: "intro",
             label: "Einleitung",

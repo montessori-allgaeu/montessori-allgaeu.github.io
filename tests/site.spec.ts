@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { legacyRedirects } from "../src/data/legacy";
-import { hasJobs } from "./content-data";
+import { hasJobs, admissionDeadlines } from "./content-data";
 
 const keyPages = [
   "/",
@@ -387,13 +387,13 @@ test("CMS-backed pages render valid structures without fixed editorial values", 
   page,
 }) => {
   await page.goto("/termine/");
-  const events = page.locator(".event");
+  const events = page.locator(".event:visible");
   if ((await events.count()) === 0) {
     await expect(page.locator(".empty-state")).toBeVisible();
   }
   for (const event of await events.all()) {
     expect((await event.getByRole("heading").textContent())?.trim()).not.toBe("");
-    const date = await event.locator("time").getAttribute("datetime");
+    const date = await event.locator(".event__meta time").getAttribute("datetime");
     expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Number.isNaN(Date.parse(`${date}T00:00:00Z`))).toBe(false);
   }
@@ -492,14 +492,42 @@ test("CMS-backed pages render valid structures without fixed editorial values", 
   await expect(homepageSupport.locator(".lead")).not.toHaveText("");
   await expect(homepageSupport.getByRole("link")).toHaveAttribute("href", "/spenden/");
 
-  for (const path of ["/kennenlernen/aufnahme-kindergarten/", "/kennenlernen/aufnahme-schule/"]) {
-    await page.goto(path);
-    const deadlines = page.locator("time[datetime]");
-    expect(await deadlines.count()).toBeGreaterThan(0);
-    const date = await deadlines.first().getAttribute("datetime");
-    expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  for (const [path, date] of Object.entries(admissionDeadlines)) {
+    await page.goto(`/kennenlernen/${path}/`);
+    const deadlines = page.locator(".notice p:first-child time[datetime], .steps time[datetime]");
+    await expect(deadlines).toHaveCount(path === "aufnahme-kindergarten" ? 2 : 1);
     for (const deadline of await deadlines.all()) {
-      await expect(deadline).toHaveAttribute("datetime", date!);
+      await expect(deadline).toHaveAttribute("datetime", date);
+    }
+  }
+});
+
+test("community headings and careers copy fit their columns across breakpoints", async ({
+  page,
+}) => {
+  for (const [url, selector, widths] of [
+    ["/gemeinschaft/", ".pillar h3", [320, 980, 981, 1024, 1181, 1280, 1440]],
+    ["/arbeiten-bei-uns/", ".work-benefits article", [320, 360, 501, 1024, 1051]],
+  ] as const) {
+    await page.goto(url);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      const failures = await page
+        .locator(selector)
+        .evaluateAll((nodes) =>
+          nodes
+            .filter(
+              (node) =>
+                node.scrollWidth > node.clientWidth + 1 ||
+                node.getBoundingClientRect().right > innerWidth + 1,
+            )
+            .map((node) => node.textContent),
+        );
+      expect(failures, url + " " + width).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
     }
   }
 });

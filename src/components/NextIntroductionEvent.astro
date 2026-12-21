@@ -2,6 +2,7 @@
 import TextLink from "@/components/TextLink.astro";
 import type { Event } from "@/data/content";
 import { formatGermanLongDate } from "@/data/content-utils";
+import { isFamilyIntroductionEvent } from "@/data/introduction-events";
 
 interface Props {
   events: Event[];
@@ -16,11 +17,20 @@ const { events } = Astro.props;
     <TextLink href="/termine/" label="Termine ansehen" />
   </div>
   {
-    events.map((event) => (
-      <template data-date={event.date} data-title={event.title} data-category={event.category}>
+    events.filter(isFamilyIntroductionEvent).map((event) => (
+      <template
+        data-date={event.date}
+        data-title={event.title}
+        data-category={event.category}
+        data-audience={event.audience}
+        data-deadline={event.registrationDeadline}
+      >
         <div class="next-event__content">
           <div>
-            <p class="eyebrow">Nächste Gelegenheit zum Kennenlernen</p>
+            <p class="eyebrow">
+              Nächste Gelegenheit zum Kennenlernen
+              {event.audience !== "Alle" && ` · ${event.audience}`}
+            </p>
             <h2>{event.title}</h2>
             <p class="next-event__date">
               <time datetime={event.date}>{formatGermanLongDate(event.date)}</time>
@@ -28,7 +38,15 @@ const { events } = Astro.props;
               {event.time}
             </p>
           </div>
-          <p class="next-event__description">{event.description}</p>
+          <p class="next-event__description">
+            {event.description}
+            {event.registrationDeadline && (
+              <strong>
+                {" "}
+                Anmeldeschluss am {formatGermanLongDate(event.registrationDeadline)}.
+              </strong>
+            )}
+          </p>
         </div>
       </template>
     ))
@@ -37,6 +55,7 @@ const { events } = Astro.props;
 
 <script>
   import { getNextIntroductionEvent } from "@/data/introduction-events";
+  import { watchCalendar } from "@/data/watch-calendar";
 
   const updateNextEvents = () => {
     for (const container of document.querySelectorAll("[data-next-introduction-event]")) {
@@ -44,6 +63,8 @@ const { events } = Astro.props;
         title: template.dataset.title!,
         date: template.dataset.date!,
         category: template.dataset.category!,
+        audience: template.dataset.audience,
+        registrationDeadline: template.dataset.deadline,
         template,
       }));
       const next = getNextIntroductionEvent(events);
@@ -52,8 +73,7 @@ const { events } = Astro.props;
     }
   };
 
-  updateNextEvents();
-  window.addEventListener("pageshow", updateNextEvents);
+  watchCalendar(updateNextEvents);
 </script>
 
 <style>

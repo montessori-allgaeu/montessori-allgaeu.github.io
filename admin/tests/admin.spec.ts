@@ -445,9 +445,40 @@ for (const viewport of [
   });
 }
 
+test("die erste Stelle lässt sich ohne sichtbares Positionsfeld vollständig anlegen", async ({
+  page,
+}) => {
+  const requests = await mock(page, []);
+  await page.goto("/?collection=jobs");
+  await page.getByRole("button", { name: "+ Hinzufügen", exact: true }).click();
+  for (const [name, value] of [
+    ["Stellenbezeichnung", jobData.title],
+    ["Einleitung", jobData.intro],
+    ["Über uns: Absatz 1", jobData.about[0]],
+    ["Aufgaben: Listenpunkt 1", jobData.responsibilities[0]],
+    ["Profil: Listenpunkt 1", jobData.profile[0]],
+    ["Das erwartet dich bei uns: Listenpunkt 1", jobData.benefits[0]],
+    ["Überschrift Bewerbung", jobData.closingTitle],
+    ["Einladung zur Bewerbung", jobData.closingText],
+  ])
+    await page.getByRole("textbox", { name, exact: true }).fill(value);
+  await page.getByText("Einstellungen", { exact: true }).click();
+  await page.getByLabel("Beschäftigungsumfang", { exact: true }).fill(jobData.scope);
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect.poll(() => requests.length).toBe(1);
+  const first = requests[0].mutations[0];
+  expect(first.baseVersion).toBeNull();
+  expect(parseContent("jobs", first.id, first.data)).toMatchObject({
+    title: jobData.title,
+    position: 1,
+  });
+});
+
 test("Stellenvorlagen bekommen automatisch das neue Veröffentlichungsdatum", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-10-16T12:00:00Z") });
-  const requests = await mock(page, [record("jobs", jobData)]);
+  const requests = await mock(page, [
+    record("jobs", { ...jobData, position: 75, validThrough: "2026-09-10" }),
+  ]);
   await page.goto("/?collection=jobs&id=test-eintrag");
   await page.getByRole("button", { name: "Als Vorlage verwenden", exact: true }).click();
   await expect(page.getByLabel("Ursprünglich veröffentlicht am")).toHaveCount(0);
@@ -458,8 +489,9 @@ test("Stellenvorlagen bekommen automatisch das neue Veröffentlichungsdatum", as
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].mutations[0]).toMatchObject({
     baseVersion: null,
-    data: { datePosted: "2026-10-16", responsibilities: jobData.responsibilities },
+    data: { datePosted: "2026-10-16", position: 76, responsibilities: jobData.responsibilities },
   });
+  expect(requests[0].mutations[0].data.validThrough).toBeUndefined();
 });
 
 test("stellt ein kopiertes Schuljahr mit Angeboten atomar um", async ({ page }) => {
@@ -477,7 +509,14 @@ test("stellt ein kopiertes Schuljahr mit Angeboten atomar um", async ({ page }) 
     { title: "Früheres Angebot", schoolYear: "2025/26" },
     "frueher",
   );
-  const requests = await mock(page, [settings, first, previousYear]);
+  let pending: Route | undefined;
+  const requests = await mock(page, [settings, first, previousYear], {
+    route: async (route, path) => {
+      if (pending || path !== "/changes" || route.request().method() !== "POST") return false;
+      pending = route;
+      return true;
+    },
+  });
   await page.goto("/");
   await page
     .locator(".sidebar")
@@ -488,8 +527,24 @@ test("stellt ein kopiertes Schuljahr mit Angeboten atomar um", async ({ page }) 
     "2027/28",
   );
   await expect(page.getByText("Früheres Angebot", { exact: true })).toHaveCount(0);
+  await page.locator(".year-offer summary").click();
+  const year = page.getByRole("textbox", { name: "Neues Schuljahr", exact: true });
+  const title = page.locator(".year-offer input").first();
+  await page.getByRole("button", { name: "Programm speichern", exact: true }).click();
+  await expect.poll(() => !!pending).toBe(true);
+  await expect(year).toBeDisabled();
+  await expect(title).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Nicht übernehmen" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "+ Angebot hinzufügen" })).toBeDisabled();
+  await pending!.fulfill({ status: 503, json: { error: "Testfehler", code: "unavailable" } });
+  await expect(year).toBeEditable();
+  await expect(title).toBeEditable();
+  await expect(year).toHaveValue("2027/28");
   await page.getByRole("button", { name: "Programm speichern", exact: true }).click();
   await expect.poll(() => requests.length).toBe(1);
+  await expect(page.getByRole("button", { name: "Gespeichert ✓" })).toBeVisible();
+  await expect(year).toBeDisabled();
+  await expect(year).toHaveValue(requests[0].mutations[0].data.activeSchoolYear as string);
   expect(requests[0].mutations).toHaveLength(2);
   expect(requests[0].mutations[0]).toMatchObject({
     collection: "afternoonProgramSettings",
@@ -987,6 +1042,41 @@ test("zuletzt bearbeitete Inhalte sind eindeutig, bleiben nach Neuladen erhalten
   await expect(page).toHaveURL(/collection=downloads&id=info/);
 });
 
+for (const width of [1440, 390]) {
+  test(`Aktualitätshinweise öffnen den richtigen Eintrag und beachten Mitternacht (${width}px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.install({ time: new Date("2026-12-31T22:59:55Z") });
+    const admission = record(
+      "schoolAdmissionSettings",
+      { schoolYear: "2027/28", applicationDeadline: "2026-12-31" },
+      "school-admission",
+    );
+    const old = record("downloads", {
+      title: "Älteres Dokument",
+      documentDate: "März 2020",
+      file: "/downloads/old.pdf",
+    });
+    const requests = await mock(page, [admission, old]);
+    await page.goto("/");
+    const summary = page.locator(".freshness summary");
+    await expect(summary).toContainText("2 Hinweise");
+    await summary.press("Enter");
+    const warning = page.getByRole("button", { name: /Aufnahme Schule 2027/ });
+    await expect(warning).toContainText("heute");
+    await page.clock.fastForward(6000);
+    await expect(warning).toContainText("abgelaufen");
+    await expect(page.getByRole("button", { name: /Älteres Dokument/ })).toContainText("März 2020");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await warning.click();
+    await expect(page.getByRole("region", { name: "Vorschau der Aufnahmefrist" })).toBeVisible();
+    expect(requests).toEqual([]);
+  });
+}
+
 test("Übersicht berücksichtigt gespeicherte Termine und schließt vergangene aus", async ({
   page,
 }) => {
@@ -1071,8 +1161,15 @@ test("Terminauswahl verwendet Berliner Datum und sinnvolle Vorlagen ohne Duplika
   ]);
 });
 
-test("Terminvorlage übernimmt Angaben und bewahrt das gewählte neue Datum", async ({ page }) => {
-  const past = record("events", { ...event.data, date: "2020-01-01" });
+test("Terminvorlage übernimmt die Zielgruppe, bewahrt das gewählte Datum und lässt die alte Anmeldefrist weg", async ({
+  page,
+}) => {
+  const past = record("events", {
+    ...event.data,
+    date: "2020-01-01",
+    audience: "Familien",
+    registrationDeadline: "2019-12-25",
+  });
   const requests = await mock(page, [past]);
   await page.goto("/");
   await page.getByRole("button", { name: "+ Termin hinzufügen", exact: true }).click();
@@ -1086,12 +1183,16 @@ test("Terminvorlage übernimmt Angaben und bewahrt das gewählte neue Datum", as
     String(past.data.time),
   );
   await expect(page.getByLabel("Datum", { exact: true })).toHaveValue("2099-05-20");
+  await expect(page.getByLabel("Zielgruppe", { exact: true })).toHaveValue("Familien");
+  await expect(page.getByLabel("Anmeldeschluss", { exact: true })).toHaveValue("");
+  await page.getByLabel("Anmeldeschluss", { exact: true }).fill("2099-05-13");
   expect(requests).toHaveLength(0);
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect.poll(() => requests.length).toBe(1);
   expect(requests[0].mutations[0].baseVersion).toBeNull();
   expect(requests[0].mutations[0].id).not.toBe(past.id);
   expect(requests[0].mutations[0].data.date).toBe("2099-05-20");
+  expect(requests[0].mutations[0].data.registrationDeadline).toBe("2099-05-13");
 });
 
 test("Dauerhafte Ziehgriffe speichern Downloads ohne Sortiermodus", async ({ page }) => {
@@ -1476,6 +1577,41 @@ test("PDF lässt sich direkt nach einer Veröffentlichung erneut austauschen", a
   expect(requests[1].uploadIds).toEqual(["second-upload"]);
   expect(requests[1].mutations[0].baseVersion).toBe("version-2");
 });
+test("PDF-Vorlage erfordert eine neue Datei und hat kein Ersetzungsziel", async ({ page }) => {
+  const original = record("downloads", { title: "Dokument", file: "/downloads/original.pdf" });
+  const forms: ReturnType<typeof uploadForm>[] = [];
+  const requests = await mock(page, [original], {
+    route: async (route, path) => {
+      if (path !== "/uploads") return false;
+      forms.push(uploadForm(route));
+      await route.fulfill({
+        json: { id: "copy", value: "/downloads/copy.pdf", previewUrl: "/api/uploads/copy" },
+      });
+      return true;
+    },
+  });
+  await page.goto("/?collection=downloads&id=test-eintrag");
+  await page.getByRole("button", { name: "Als Vorlage verwenden" }).click();
+  await expect(page.getByRole("button", { name: "PDF auswählen" })).toBeVisible();
+  const save = page.getByRole("button", { name: "Speichern", exact: true });
+  await expect(save).toBeDisabled();
+  await expect(page.getByText(/eigene PDF-Datei/)).toBeVisible();
+  const fileInput = page.locator('input[type="file"]');
+  await fileInput.setInputFiles({
+    name: "copy.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\n"),
+  });
+  await save.click();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(forms).toEqual([{ replace: undefined, baseVersion: undefined }]);
+  expect(requests[0].mutations[0]).toMatchObject({
+    baseVersion: null,
+    data: { file: "/downloads/copy.pdf" },
+  });
+  expect(requests[0].uploadIds).toEqual(["copy"]);
+});
+
 const testImage = (name: string) => ({
   name,
   mimeType: "image/png",
@@ -1505,7 +1641,8 @@ for (const kind of ["new", "existing"] as const) {
     await page.goto("/?collection=team&id=test-eintrag");
     if (kind === "new") {
       await page.getByRole("button", { name: "Als Vorlage verwenden", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Foto ersetzen", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Foto auswählen", exact: true })).toBeVisible();
+      await expect(page.locator(".media-editor img")).toHaveCount(0);
     }
     await page.locator('input[type="file"]').setInputFiles(testImage("erste.png"));
     await expect(page.locator(".media-editor img")).toHaveAttribute("src", "/api/uploads/upload-1");
@@ -1837,6 +1974,7 @@ test("neue Einträge und Dateien bleiben vor Veröffentlichung auffindbar; Fehle
                 ...change(status),
                 saved,
                 error: status === "failed" ? "Prüfung fehlgeschlagen" : undefined,
+                runUrl: "https://github.com/fixture/monte/actions/runs/123",
               },
             ],
           },
@@ -1866,7 +2004,10 @@ test("neue Einträge und Dateien bleiben vor Veröffentlichung auffindbar; Fehle
     timeout: 8000,
   });
   await page.getByRole("button", { name: "Problem ansehen" }).click();
+  const run = page.getByRole("link", { name: /Prüflauf auf GitHub/ });
+  await expect(run).toHaveAttribute("href", "https://github.com/fixture/monte/actions/runs/123");
   await page.getByRole("button", { name: "Neue Unterlage ansehen" }).click();
+  await expect(run).toHaveAttribute("href", "https://github.com/fixture/monte/actions/runs/123");
   await expect(
     page.getByRole("heading", { name: "Neue Unterlage", exact: true, level: 1 }),
   ).toBeVisible();

@@ -14,8 +14,10 @@
 .content-compact-fields .editable-field {
   padding-block: 16px;
 }
+.content-event-fields > .field-category,
+.content-event-fields > .field-audience,
 .content-event-fields > .field-date,
-.content-event-fields > .field-time,
+.content-event-fields > .field-registrationDeadline,
 .content-download-fields > .field-documentDate,
 .content-download-fields > .field-note,
 .content-admission-fields > * {

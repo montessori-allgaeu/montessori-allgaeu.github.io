@@ -1,11 +1,11 @@
 import type { Change, ContentData, ContentMutation, ContentRecord } from "../../src/admin/types";
+import { today } from "../../src/data/calendar";
+export { today };
 
 export const recordKey = (record: { collection: string; id: string }) =>
   `${record.collection}:${record.id}`;
 export const titleOf = (data: ContentData, fallback = "Neuer Eintrag") =>
   String(data.title || data.name || fallback);
-export const today = (now = new Date()) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(now);
 
 export function eventDate(date: string, now = new Date()) {
   if (date === today(now)) return "Heute";

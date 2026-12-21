@@ -159,6 +159,8 @@ const { contact } = await getWebsiteSettings();
 
 <style>
   .work-benefits article {
+    hyphens: auto;
+    overflow-wrap: anywhere;
     padding-top: 1.5rem;
     border-top: 1px solid var(--color-line-strong);
   }
@@ -173,6 +175,22 @@ const { contact } = await getWebsiteSettings();
 
   .work-benefits h3 {
     font-size: 1.65rem;
+  }
+
+  @media (max-width: 1050px) {
+    .work-benefits {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 500px) {
+    .work-benefits {
+      grid-template-columns: 1fr;
+    }
+
+    .work-benefits span {
+      margin-bottom: 1rem;
+    }
   }
 
   .honesty-section {

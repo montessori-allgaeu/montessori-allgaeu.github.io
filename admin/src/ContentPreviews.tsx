@@ -100,7 +100,11 @@ export function EventEditor(props: ContentEditorProps) {
     date ? new Intl.DateTimeFormat("de-DE", { ...options, timeZone: "UTC" }).format(date) : "";
   return (
     <div className="content-preview-editor">
-      <Fields props={props} className="content-event-fields" />
+      <Fields
+        props={props}
+        className="content-event-fields"
+        alwaysVisible={["registrationDeadline"]}
+      />
       <section className="content-preview" aria-label="Vorschau des Termineintrags">
         <p className="content-preview-label">So erscheint der Termin auf der Website</p>
         <article className="content-event">
@@ -109,7 +113,9 @@ export function EventEditor(props: ContentEditorProps) {
             <small>{formatted({ month: "long", year: "numeric" }) || "Datum wählen"}</small>
           </div>
           <div>
-            <p className="content-preview-eyebrow">{text(data, "category")}</p>
+            <p className="content-preview-eyebrow">
+              {text(data, "category")} · {text(data, "audience") || "Alle"}
+            </p>
             <h2>{text(data, "title") || "Titel des Termins"}</h2>
             <p>
               {text(data, "description")
@@ -129,6 +135,14 @@ export function EventEditor(props: ContentEditorProps) {
                   </Fragment>
                 ))}
             </p>
+            {dateValue(text(data, "registrationDeadline")) && (
+              <p>
+                {text(data, "registrationDeadline") < today()
+                  ? "Anmeldung geschlossen"
+                  : "Anmeldeschluss"}{" "}
+                · {formatGermanLongDate(text(data, "registrationDeadline"))}
+              </p>
+            )}
             <ul className="content-event-meta">
               <li>
                 <PreviewIcon type="calendar" />

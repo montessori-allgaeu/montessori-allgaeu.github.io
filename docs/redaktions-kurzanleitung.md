@@ -17,6 +17,8 @@ Beim ersten Mal erhältst du von einem Admin einen persönlichen Einrichtungslin
 
 Es gibt keine Entwürfe und keinen zweiten Veröffentlichungsschritt. Neue Einträge werden mit dem Speichern sichtbar. Solange eine Änderung geprüft oder veröffentlicht wird, zeigt die Verwaltung ihren Fortschritt.
 
+Öffne in der Übersicht **Aktualität prüfen**, wenn dort Hinweise erscheinen. So kommst du direkt zu ablaufenden Fristen, älteren Unterlagen, Stellen oder dem nächsten Schuljahreswechsel. Ein Hinweis allein löst keine Änderung aus.
+
 ## Was du wo findest
 
 | Bereich          | Hier änderst du …                                        |
@@ -35,11 +37,11 @@ Kontaktdaten, Personen und Dokumente werden an allen passenden Stellen übernomm
 
 ## Häufige Aufgaben
 
-- **Termin oder Stelle anlegen:** Den Bereich öffnen und einen neuen Eintrag hinzufügen. Einen ähnlichen Eintrag kannst du duplizieren.
+- **Termin oder Stelle anlegen:** Den Bereich öffnen und einen neuen Eintrag hinzufügen. Bei Terminen die Zielgruppe wählen und bei Bedarf den Anmeldeschluss eintragen. **Nur vergangene Termine anzeigen** öffnet die früheren Einträge. Beim Kopieren bleiben alte Fristen außen vor.
 - **Menschen sortieren:** Unter **Menschen** den passenden Bereich suchen und **Reihenfolge ändern** wählen. Mit den Pfeilen oder durch Ziehen verschieben; jede Änderung wird direkt gespeichert. Die Reihenfolge anderer Bereiche bleibt unverändert, auch wenn dieselbe Person dort ebenfalls erscheint.
 - **Foto ersetzen:** Die Person öffnen, beim Bild die neue Datei auswählen und speichern.
-- **PDF ersetzen:** Das Dokument unter **Downloads** öffnen und die Datei ersetzen. Die verknüpften Seiten verwenden danach die neue Fassung.
-- **Eintrag entfernen:** Den Eintrag öffnen, **Löschen** wählen und bestätigen. Die Entfernung wird direkt gespeichert und anschließend automatisch veröffentlicht. Die drei fest verknüpften Anmelde- und Beitrittsunterlagen kannst du ersetzen, aber nicht löschen.
+- **PDF ersetzen:** Das Dokument unter **Downloads** öffnen und die Datei ersetzen. Die verknüpften Seiten verwenden danach die neue Fassung. Eine Kopie braucht eine eigene PDF. Fotos musst du bei einer neuen Person ebenfalls neu auswählen.
+- **Eintrag entfernen:** Den Eintrag öffnen, **Löschen** wählen und bestätigen. Die Entfernung wird direkt gespeichert und anschließend automatisch veröffentlicht. Bei einem Download entfällt damit auch der Direktlink auf der Website. Die Datei bleibt im öffentlichen Git-Repository. Die drei fest verknüpften Anmelde- und Beitrittsunterlagen kannst du ersetzen, aber nicht löschen.
 - **Neues Ganztagsjahr vorbereiten:** Unter **Ganztag & Essen** das Programm für ein neues Schuljahr übernehmen. Alle Angebote prüfen und gemeinsam speichern. Erst dann wechselt die Website auf das neue Jahr.
 
 ## Mit Vorschauen arbeiten
@@ -49,7 +51,9 @@ Kontaktdaten, Personen und Dokumente werden an allen passenden Stellen übernomm
   **Einstellungen**, die Kontodaten in einem eigenen Bereich.
 - **Kosten:** Beiträge in den Tabellen vergleichen und bearbeiten. Bei Kindergartenbeiträgen
   steht der gemeinsame Zuschuss oberhalb; der effektive Beitrag wird weiterhin automatisch
-  berechnet, wenn Grundbeitrag und Zuschuss Eurobeträge sind.
+  berechnet, wenn Grundbeitrag und Zuschuss Eurobeträge sind. Nach dem letzten Zuschusstag
+  zeigt die Website nur den Grundbeitrag. Bei Mitgliedsbeiträgen genügt eine Änderung für die
+  Kosten- und Vereinsseite.
 - **Ganztag:** Angebote stehen nach Wochentagen geordnet. Öffne ein Angebot, um Inhalt oder Tag
   zu ändern. Neue Angebote kannst du direkt beim gewünschten Tag hinzufügen. Die ausgewählte
   Jahresansicht bestimmt das Schuljahr des neuen Angebots.

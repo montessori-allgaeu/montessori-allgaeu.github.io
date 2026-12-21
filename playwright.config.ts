@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4321);
-const serveStaticBuild = process.env.PLAYWRIGHT_STATIC === "1";
+const reuseBuild = process.env.PLAYWRIGHT_STATIC === "1";
 
 export default defineConfig({
   testDir: "tests",
@@ -13,12 +13,10 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: serveStaticBuild
-      ? `npm run preview -- --host 127.0.0.1 --port ${port}`
-      : `npm run dev -- --host 127.0.0.1 --port ${port}`,
+    command: `${reuseBuild ? "" : "npm run build && "}npm run preview -- --ignore-lock --host 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}`,
-    reuseExistingServer: !serveStaticBuild,
-    timeout: 120000,
+    reuseExistingServer: false,
+    timeout: 300000,
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
