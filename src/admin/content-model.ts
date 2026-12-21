@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { today } from "../data/calendar";
 import { contentFieldDefinitions } from "./content-fields";
 import { contentSchemas } from "./content-schemas";
 import type { ContentCollection, ContentData, ContentSnapshot, JsonValue } from "./types";
@@ -68,13 +69,7 @@ function definitionDefaults(
   context: DefaultsContext = {},
 ): ContentData {
   const data = fieldsDefault(definition.fields);
-  const now = context.now ?? new Date();
-  const parts = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Berlin",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+  const parts = today(context.now);
   const year = Number(parts.slice(0, 4)) - (Number(parts.slice(5, 7)) < 8 ? 1 : 0);
   const schoolYear = context.schoolYear ?? `${year}/${String(year + 1).slice(-2)}`;
   if ("schoolYear" in data)
@@ -232,14 +227,19 @@ export function validateContentSnapshot(
         `Das verknüpfte Dokument „${id}“ wird auf der Website benötigt und darf nicht gelöscht werden.`,
       );
   }
+  const mediaOwners = new Set<string>();
   for (const record of records) {
     const value = record.collection === "downloads" ? record.data.file : record.data.image;
-    if (
-      typeof value === "string" &&
-      !availableMedia.has(mediaRepositoryPath(record.collection, value))
-    )
+    if (typeof value !== "string") continue;
+    const path = mediaRepositoryPath(record.collection, value);
+    if (!availableMedia.has(path))
       throw new Error(
         `Die Datei für „${record.data.title ?? record.data.name ?? record.id}“ fehlt. Bitte zuerst hochladen.`,
       );
+    if (mediaOwners.has(path))
+      throw new Error(
+        "Diese Datei gehört bereits zu einem anderen Eintrag. Bitte eine eigene Datei hochladen.",
+      );
+    mediaOwners.add(path);
   }
 }

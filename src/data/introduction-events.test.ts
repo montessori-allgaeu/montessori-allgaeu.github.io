@@ -55,4 +55,24 @@ describe("next introduction event", () => {
     expect(getNextIntroductionEvent([], new Date("2026-11-15T12:00:00Z"))).toBeUndefined();
     expect(getNextIntroductionEvent([openDay], new Date("2026-11-16T12:00:00Z"))).toBeUndefined();
   });
+
+  it("only recommends events open to families on the admissions overview", () => {
+    const training = { ...openDay, audience: "Pädagogik & Ausbildung" };
+    const families = { ...infoEvening, audience: "Familien" };
+    const now = new Date("2026-11-12T10:00:00Z");
+    expect(getNextIntroductionEvent([training, families], now)).toBe(families);
+    expect(getNextIntroductionEvent([training], now)).toBeUndefined();
+    const everyone = { ...training, audience: "Alle" };
+    expect(getNextIntroductionEvent([everyone, families], now)).toBe(everyone);
+  });
+
+  it("keeps an event through its registration deadline and then recommends the next open date", () => {
+    const visit = { ...openDay, registrationDeadline: "2026-11-08" };
+    expect(getNextIntroductionEvent([visit, infoEvening], new Date("2026-11-08T22:59:59Z"))).toBe(
+      visit,
+    );
+    expect(getNextIntroductionEvent([visit, infoEvening], new Date("2026-11-08T23:00:00Z"))).toBe(
+      infoEvening,
+    );
+  });
 });

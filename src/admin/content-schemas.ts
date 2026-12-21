@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { eventAudiences } from "../data/introduction-events";
 
 const publicationFields = {
   position: z.number().int().positive(),
@@ -10,6 +11,16 @@ const optionalIsoDateField = z.preprocess(
   (value) => (value === "" ? undefined : value),
   isoDateField.optional(),
 );
+const validityFields = {
+  validFrom: optionalIsoDateField,
+  validUntil: optionalIsoDateField,
+};
+const validPeriod = ({ validFrom, validUntil }: { validFrom?: string; validUntil?: string }) =>
+  !validFrom || !validUntil || validFrom <= validUntil;
+const periodError = {
+  message: "Das Ende der Gültigkeit darf nicht vor dem Beginn liegen.",
+  path: ["validUntil"],
+};
 
 const teamAssignmentFields = {
   role: z.string().min(1).optional(),
@@ -92,20 +103,30 @@ export const createParentCouncilSchema = <T extends z.ZodType>(image: T) =>
     ...publicationFields,
   });
 
-export const eventsSchema = z.strictObject({
-  title: z.string().min(1),
-  category: z.enum([
-    "Kennenlernen",
-    "Informationsabend",
-    "Monte-Gemeinschaft & Freunde",
-    "Ferien & Schließtage",
-    "Sonstiges",
-  ]),
-  date: isoDateField,
-  time: z.string().min(1),
-  location: z.string().min(1),
-  description: z.string().min(1),
-});
+export const eventsSchema = z
+  .strictObject({
+    title: z.string().min(1),
+    audience: z.enum(eventAudiences).default("Alle"),
+    category: z.enum([
+      "Kennenlernen",
+      "Informationsabend",
+      "Monte-Gemeinschaft & Freunde",
+      "Ferien & Schließtage",
+      "Sonstiges",
+    ]),
+    date: isoDateField,
+    registrationDeadline: optionalIsoDateField,
+    time: z.string().min(1),
+    location: z.string().min(1),
+    description: z.string().min(1),
+  })
+  .refine(
+    ({ registrationDeadline, date }) => !registrationDeadline || registrationDeadline <= date,
+    {
+      path: ["registrationDeadline"],
+      message: "Der Anmeldeschluss darf nicht nach dem Termin liegen.",
+    },
+  );
 
 export const downloadsSchema = z.strictObject({
   title: z.string().min(1),
@@ -308,13 +329,17 @@ export const afternoonProgramSettingsSchema = z
     path: ["maximumAfternoons"],
   });
 
-export const schoolFeeSettingsSchema = z.strictObject({
-  intro: z.string().min(1),
-  rows: priceTableSchema.shape.rows,
-});
+export const schoolFeeSettingsSchema = z
+  .strictObject({
+    ...validityFields,
+    intro: z.string().min(1),
+    rows: priceTableSchema.shape.rows,
+  })
+  .refine(validPeriod, periodError);
 
 export const kindergartenFeeSettingsSchema = z
   .strictObject({
+    ...validityFields,
     intro: z.string().min(1),
     rows: z
       .array(
@@ -326,8 +351,11 @@ export const kindergartenFeeSettingsSchema = z
       )
       .min(1),
     subsidyAmount: z.string().min(1),
+    subsidyUntil: optionalIsoDateField,
     subsidyNote: z.string().min(1),
+    subsidyAfterNote: z.string().min(1).optional(),
   })
+  .refine(validPeriod, periodError)
   .transform((data) => ({
     ...data,
     rows: data.rows.map((row) => ({
@@ -337,19 +365,25 @@ export const kindergartenFeeSettingsSchema = z
   }));
 
 export const communityContributionSettingsSchema = z.strictObject({
-  deposit: priceTableSchema.extend({
-    description: z.string().min(1),
-  }),
+  deposit: priceTableSchema
+    .extend({
+      ...validityFields,
+      description: z.string().min(1),
+    })
+    .refine(validPeriod, periodError),
   parentWork: z.strictObject({
     intro: z.string().min(1),
     school: contributionSchema,
     kindergarten: contributionSchema,
     missedHours: contributionSchema,
   }),
-  membership: z.strictObject({
-    intro: z.string().min(1),
-    rows: z.array(z.string().min(1)).min(1),
-  }),
+  membership: z
+    .strictObject({
+      ...validityFields,
+      intro: z.string().min(1),
+      rows: z.array(z.string().min(1)).min(1),
+    })
+    .refine(validPeriod, periodError),
 });
 
 const teamImageSchema = z

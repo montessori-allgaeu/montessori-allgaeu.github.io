@@ -226,7 +226,10 @@ export async function safeWrite(
 }
 
 export async function writeContentFile(root: string, path: string, data: unknown): Promise<void> {
-  const yaml = await format(stringify(data, { lineWidth: 0 }), { filepath: path });
+  // Astro also recognises YAML timestamps. Keep ISO dates and other ambiguous text as strings.
+  const yaml = await format(stringify(data, { lineWidth: 0, compat: "yaml-1.1" }), {
+    filepath: path,
+  });
   await safeWrite(root, path, yaml);
 }
 

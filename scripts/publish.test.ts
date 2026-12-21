@@ -4,7 +4,10 @@ import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { checkStaticAssets } from "./check-static-assets.mjs";
+import { keepPublishedDownloads } from "./published-downloads";
+import { eventFixture } from "../tests/event-fixture";
 import {
   assertCurrentHead,
   assertOnlyAllowedChanges,
@@ -17,6 +20,7 @@ import {
   readContentSnapshot,
   safeRemove,
   safeWrite,
+  writeContentFile,
   StaleRelease,
   type PublishOperation,
 } from "./publish-core";
@@ -93,12 +97,15 @@ describe("atomic content publication", () => {
       "src/assets/images/parent-council",
     ])
       await cp(resolve(path), join(directory, path), { recursive: true });
+    await safeWrite(directory, "src/content/events/fixture.yml", JSON.stringify(eventFixture));
     git(directory, ["add", "src", "public"]);
     git(directory, ["commit", "--quiet", "-m", "Current content fixture"]);
     current = await readContentSnapshot(directory);
   });
   function operation(): PublishOperation {
-    const event = current.snapshot.records.find((record) => record.collection === "events")!;
+    const event = current.snapshot.records.find(
+      (record) => record.collection === "events" && record.id === "fixture",
+    )!;
     return {
       id: randomUUID(),
       requestId: randomUUID(),
@@ -119,6 +126,22 @@ describe("atomic content publication", () => {
     expect(result.files).toHaveLength(1);
     expect(result.files[0].data.title).toBe("Geänderter Termin");
     expect(result.paths).toEqual([result.files[0].path]);
+  });
+
+  it("preserves date strings when publishing for both the worker and Astro's timestamp-aware YAML reader", async () => {
+    const root = await temporaryDirectory();
+    const path = "src/content/settings/test.yml";
+    const data = {
+      date: "2027-01-19",
+      registrationDeadline: "2027-01-12",
+      membership: { validFrom: "2028-01-01", validUntil: "2028-12-31" },
+      subsidyUntil: "2028-02-29",
+      position: 1,
+    };
+    await writeContentFile(root, path, data);
+    const saved = await readFile(join(root, path), "utf8");
+    expect(parse(saved)).toEqual(data);
+    expect(parse(saved, { schema: "yaml-1.1" })).toEqual(data);
   });
 
   it("rejects a stale version before any file is written", () => {
@@ -554,11 +577,27 @@ describe("integrity and retry safety", () => {
     expect(await readFile(join(outside, "protected.txt"), "utf8")).toBe("unchanged");
   });
 
-  it("removes a content file without deleting its reusable media", async () => {
+  it("removes a withdrawn PDF from the release, retaining the originals and listed downloads", async () => {
     const directory = await temporaryDirectory();
     await safeWrite(directory, "src/content/downloads/test.yml", "title: Test");
+    await safeWrite(
+      directory,
+      "src/content/downloads/current.yml",
+      "title: Aktuell\nfile: /downloads/current.pdf\ngroup: Schule\nposition: 1",
+    );
     await safeWrite(directory, "public/downloads/test.pdf", "%PDF-fixture");
+    await safeWrite(directory, "public/downloads/current.pdf", "%PDF-current");
     await safeRemove(directory, "src/content/downloads/test.yml");
+    await cp(join(directory, "public"), join(directory, "dist"), { recursive: true });
+    await safeWrite(directory, "dist/downloads/index.html", "Downloads");
+    await keepPublishedDownloads(join(directory, "dist"), join(directory, "src/content/downloads"));
+    await expect(readFile(join(directory, "dist/downloads/test.pdf"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+    expect(await readFile(join(directory, "dist/downloads/current.pdf"), "utf8")).toBe(
+      "%PDF-current",
+    );
+    expect(await readFile(join(directory, "dist/downloads/index.html"), "utf8")).toBe("Downloads");
     await expect(readFile(join(directory, "src/content/downloads/test.yml"))).rejects.toMatchObject(
       { code: "ENOENT" },
     );

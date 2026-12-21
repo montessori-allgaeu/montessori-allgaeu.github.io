@@ -21,6 +21,7 @@ import { Auth, type Session } from "./auth";
 import type { Env } from "./env";
 import { GitHub } from "./github";
 import { Publishing } from "./publishing";
+import { eventFixture } from "../tests/event-fixture";
 import { Store } from "./store";
 
 const sources = import.meta.glob<string>("../src/content/**/*.yml", {
@@ -28,6 +29,7 @@ const sources = import.meta.glob<string>("../src/content/**/*.yml", {
   query: "?raw",
   import: "default",
 });
+sources["../src/content/events/fixture.yml"] = JSON.stringify(eventFixture);
 const contentFiles = Object.entries(sources).map(([path, text], index) => ({
   path: path.slice(3),
   text,
@@ -155,7 +157,9 @@ function session(account: AccessUser): Session {
     verifiedAt: Date.now(),
   };
 }
-function change(record = records.find((record) => record.collection === "events")!): ChangeRequest {
+function change(
+  record = records.find((record) => record.collection === "events" && record.id === "fixture")!,
+): ChangeRequest {
   return {
     requestId: crypto.randomUUID(),
     mutations: [

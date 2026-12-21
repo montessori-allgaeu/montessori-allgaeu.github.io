@@ -1,4 +1,6 @@
 import { defineConfig, sharpImageService } from "astro/config";
+import { fileURLToPath } from "node:url";
+import { keepPublishedDownloads } from "./scripts/published-downloads.ts";
 import sitemap from "@astrojs/sitemap";
 import { legacyRedirects } from "./src/data/legacy.ts";
 import { getSitemapLastModified } from "./src/data/sitemap-lastmod.ts";
@@ -21,6 +23,16 @@ export default defineConfig({
     }),
   },
   integrations: [
+    {
+      name: "monte-published-downloads",
+      hooks: {
+        "astro:build:done": ({ dir }) =>
+          keepPublishedDownloads(
+            fileURLToPath(dir),
+            fileURLToPath(new URL("./src/content/downloads/", import.meta.url)),
+          ),
+      },
+    },
     sitemap({
       filter: (page) => !isHiddenPath(new URL(page).pathname),
       serialize: (item) => ({

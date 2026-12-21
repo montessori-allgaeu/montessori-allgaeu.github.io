@@ -7,6 +7,7 @@ import {
   getContentPath,
 } from "../src/admin/content-model";
 import { contentCollections } from "../src/admin/types";
+import { eventFixture } from "../tests/event-fixture";
 import type { Env } from "./env";
 import { GitHub, verifyRunner } from "./github";
 
@@ -15,6 +16,7 @@ const sources = import.meta.glob<string>("../src/content/**/*.yml", {
   query: "?raw",
   import: "default",
 });
+sources["../src/content/events/fixture.yml"] = JSON.stringify(eventFixture);
 sources["../src/content/jobs/fixture.yml"] = JSON.stringify({
   ...createContentDefaults("jobs"),
   title: "Teststelle",
@@ -40,7 +42,7 @@ let privateKey: string;
 let publicJwk: Awaited<ReturnType<typeof exportJWK>>;
 let requests: { path: string; init?: RequestInit }[];
 let truncated = false;
-let emptyJobs = false;
+let emptyCollection: string | undefined;
 let missingGraphqlBlob = false;
 
 beforeAll(async () => {
@@ -56,7 +58,7 @@ beforeAll(async () => {
 beforeEach(() => {
   requests = [];
   truncated = false;
-  emptyJobs = false;
+  emptyCollection = undefined;
   missingGraphqlBlob = false;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
@@ -76,7 +78,9 @@ beforeEach(() => {
       return Response.json({
         truncated,
         tree: files
-          .filter((file) => !emptyJobs || !file.path.startsWith("src/content/jobs/"))
+          .filter(
+            (file) => !emptyCollection || !file.path.startsWith(`src/content/${emptyCollection}/`),
+          )
           .map(({ path, sha, text }) => ({
             path,
             sha,
@@ -178,7 +182,6 @@ test("refuses incomplete trees and missing content blobs instead of returning pa
     code: "tree_size",
   });
   truncated = false;
-  emptyJobs = false;
   missingGraphqlBlob = true;
   await expect(new GitHub(settings()).snapshot()).rejects.toMatchObject({
     status: 503,
@@ -266,12 +269,19 @@ test("rejects an unsigned bearer value", async () => {
   });
 });
 
-test("accepts an empty jobs collection after its last entry is deleted", async () => {
-  emptyJobs = true;
-  const snapshot = await new GitHub(settings()).snapshot();
-  expect(snapshot.records.filter((record) => record.collection === "jobs")).toEqual([]);
-  expect(snapshot.records).toHaveLength(files.length - 1);
-  expect(new Set(snapshot.records.map((record) => record.collection))).toEqual(
-    new Set(contentCollections.filter((collection) => collection !== "jobs")),
-  );
-});
+test.each(["jobs", "events"])(
+  "accepts an empty %s collection after its last entry is deleted",
+  async (collection) => {
+    emptyCollection = collection;
+    const snapshot = await new GitHub(settings()).snapshot();
+    expect(snapshot.records.filter((record) => record.collection === collection)).toEqual([]);
+    expect(
+      snapshot.records.map((record) => getContentPath(record.collection, record.id)).sort(),
+    ).toEqual(
+      files
+        .map((file) => file.path)
+        .filter((path) => !path.startsWith(`src/content/${collection}/`))
+        .sort(),
+    );
+  },
+);

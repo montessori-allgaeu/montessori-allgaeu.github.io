@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
+import { eventFixture } from "../../tests/event-fixture";
 import {
   calculateEffectiveFee,
   contentDefinitions,
@@ -50,7 +51,10 @@ describe("shared content boundary and migration", () => {
     );
     expect(() => validateContentSnapshot({ records }, media)).not.toThrow();
     for (const record of records) {
-      expect(parseContent(record.collection, record.id, record.data)).toEqual(record.data);
+      // Older events predate audience selection. All other editorial data must round-trip exactly.
+      const expected =
+        record.collection === "events" ? { audience: "Alle", ...record.data } : record.data;
+      expect(parseContent(record.collection, record.id, record.data)).toEqual(expected);
       checkEditorCoverage(
         record.data,
         contentDefinitions.find((definition) => definition.collection === record.collection)!
@@ -64,16 +68,14 @@ describe("shared content boundary and migration", () => {
     expect(() => getContentPath("events", "new.yml")).toThrow();
     expect(() => getContentPath("contactSettings", "contact-copy")).toThrow();
     expect(() => getContentPath("not-a-collection" as never, "anything")).toThrow();
-    const event = readSnapshot().records.find((record) => record.collection === "events")!;
     expect(() =>
-      parseContent("events", event.id, { ...event.data, status: "published" }),
+      parseContent("events", "test", { ...eventFixture, status: "published" }),
     ).toThrow();
   });
 
   it("rejects broken dates, unsafe URLs, cross-folder images and missing team sections", () => {
     const { records } = readSnapshot();
-    const event = records.find((record) => record.collection === "events")!;
-    expect(() => parseContent("events", event.id, { ...event.data, date: "2026-02-31" })).toThrow();
+    expect(() => parseContent("events", "test", { ...eventFixture, date: "2026-02-31" })).toThrow();
     const offer = records.find((record) => record.collection === "afternoonOffers")!;
     expect(() =>
       parseContent("afternoonOffers", offer.id, {
@@ -119,12 +121,14 @@ describe("shared content boundary and migration", () => {
   it("validates an atomic school-year transition against all candidate offers", () => {
     const { records, media } = readSnapshot();
     const program = records.find((record) => record.collection === "afternoonProgramSettings")!;
+    // Keep the transition isolated even after the real 2027/28 programme is published.
+    const offers = records.filter((record) => record.collection === "afternoonOffers");
+    for (const offer of offers) offer.data.schoolYear = "2026/27";
     program.data.activeSchoolYear = "2027/28";
     expect(() => validateContentSnapshot({ records }, media)).toThrow(
       /mindestens ein Nachmittagsangebot/,
     );
-    const offer = records.find((record) => record.collection === "afternoonOffers")!;
-    offer.data.schoolYear = "2027/28";
+    offers[0].data.schoolYear = "2027/28";
     expect(() => validateContentSnapshot({ records }, media)).not.toThrow();
   });
 
@@ -161,6 +165,72 @@ describe("shared content boundary and migration", () => {
       gradeFrom: 1,
       gradeTo: 4,
     });
+  });
+
+  it.each(["downloads", "team", "parentCouncil"] as const)(
+    "prevents two %s records from owning one replaceable file",
+    (collection) => {
+      const { records, media } = readSnapshot();
+      const path =
+        collection === "downloads"
+          ? "/downloads/fixture.pdf"
+          : `../../assets/images/${collection === "team" ? "team" : "parent-council"}/fixture.webp`;
+      const data: ContentData =
+        collection === "downloads"
+          ? { title: "Test", group: "Verein", position: 1, file: path }
+          : collection === "team"
+            ? { name: "Test", assignments: [{ group: "Leitung", position: 1 }], image: path }
+            : { name: "Test", area: "Schule", position: 1, image: path };
+      media.add(mediaRepositoryPath(collection, path));
+      const original = { collection, id: "original-record", version: "fixture", data };
+      const copy = { ...original, id: "another-record" };
+      expect(() =>
+        validateContentSnapshot({ records: [...records, original, copy] }, media),
+      ).toThrow(/anderen Eintrag/);
+    },
+  );
+
+  it("validates optional registration deadlines and contribution periods including their boundary", () => {
+    const event = {
+      title: "Hospitation",
+      category: "Kennenlernen",
+      date: "2027-01-12",
+      time: "vormittags",
+      location: "Schule",
+      description: "Besuch",
+    };
+    expect(
+      parseContent("events", "test", { ...event, registrationDeadline: "2027-01-12" }),
+    ).toMatchObject({ audience: "Alle", registrationDeadline: event.date });
+    expect(() =>
+      parseContent("events", "test", { ...event, registrationDeadline: "2027-01-13" }),
+    ).toThrow(/Anmeldeschluss/);
+    expect(() =>
+      parseContent("events", "test", { ...event, registrationDeadline: "2026-02-29" }),
+    ).toThrow();
+    const fees = {
+      intro: "Schulgeld",
+      rows: [{ label: "Kind", amount: "100 €" }],
+      validFrom: "2027-09-01",
+      validUntil: "2027-08-31",
+    };
+    expect(() => parseContent("schoolFeeSettings", "school-fees", fees)).toThrow(/Gültigkeit/);
+    expect(
+      parseContent("schoolFeeSettings", "school-fees", { ...fees, validUntil: "" }),
+    ).not.toHaveProperty("validUntil");
+    const community = readSnapshot().records.find(
+      (item) => item.collection === "communityContributionSettings",
+    )!;
+    expect(() =>
+      parseContent(community.collection, community.id, {
+        ...community.data,
+        membership: {
+          ...(community.data.membership as ContentData),
+          validFrom: fees.validFrom,
+          validUntil: fees.validUntil,
+        },
+      }),
+    ).toThrow(/Gültigkeit/);
   });
 
   it("rejects visibility flags in every repeatable collection", () => {
