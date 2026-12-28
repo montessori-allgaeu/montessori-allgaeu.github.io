@@ -351,11 +351,20 @@ export const kindergartenFeeSettingsSchema = z
       )
       .min(1),
     subsidyAmount: z.string().min(1),
+    subsidyResidence: z.string().trim().min(1).optional(),
+    subsidyFrom: optionalIsoDateField,
     subsidyUntil: optionalIsoDateField,
-    subsidyNote: z.string().min(1),
+    subsidyNote: z.string().min(1).optional(),
     subsidyAfterNote: z.string().min(1).optional(),
   })
   .refine(validPeriod, periodError)
+  .refine(
+    ({ subsidyFrom, subsidyUntil }) => !subsidyFrom || !subsidyUntil || subsidyFrom <= subsidyUntil,
+    {
+      message: "Das Ende der Ermäßigung darf nicht vor dem Beginn liegen.",
+      path: ["subsidyUntil"],
+    },
+  )
   .transform((data) => ({
     ...data,
     rows: data.rows.map((row) => ({

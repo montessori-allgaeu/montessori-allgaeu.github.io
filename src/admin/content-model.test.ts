@@ -246,6 +246,28 @@ describe("shared content boundary and migration", () => {
     }
   });
 
+  it("accepts existing fees and validates the separate period for a local reduction", () => {
+    const parseFees = (data: ContentData) =>
+      parseContent("kindergartenFeeSettings", "kindergarten-fees", data);
+    const fees = {
+      validFrom: "2026-09-01",
+      intro: "Monatsbeiträge",
+      rows: [{ label: "Vier Stunden", amount: "190 €", effectiveAmount: "140 €" }],
+      subsidyAmount: "50 €",
+    };
+    const legacy = { ...fees, subsidyNote: "Hinweis", subsidyUntil: "2026-12-31" };
+    expect(parseFees(legacy)).toEqual(legacy);
+    const local = {
+      ...fees,
+      subsidyResidence: "Oberstaufen",
+      subsidyFrom: "2027-01-01",
+      subsidyUntil: "2027-08-31",
+    };
+    expect(parseFees(local)).toEqual(local);
+    expect(() => parseFees({ ...local, subsidyUntil: "2026-12-31" })).toThrow(/Ermäßigung/);
+    expect(() => parseFees({ ...local, subsidyFrom: "2027-02-29" })).toThrow();
+  });
+
   it("derives numeric effective fees while preserving editorial exceptions", () => {
     expect(calculateEffectiveFee("202,50 €", "100 €")).toBe("102,50 €");
     expect(calculateEffectiveFee("90 €", "100 €")).toBe("0 €");
