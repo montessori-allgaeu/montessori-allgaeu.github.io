@@ -19,10 +19,18 @@ const contentSourcesByPath: Record<string, string[]> = {
   "/downloads/": ["src/content/downloads", "public/downloads"],
   "/gemeinschaft/elternbeirat/": ["src/content/parent-council", "src/assets/images/parent-council"],
   "/gemeinschaft/team/": ["src/content/team", "src/assets/images/team"],
-  "/gemeinschaft/traeger-verein/": ["src/content/team", "src/assets/images/team"],
+  "/gemeinschaft/traeger-verein/": [
+    "src/content/team",
+    "src/assets/images/team",
+    "src/content/settings/community-contributions.yml",
+  ],
   "/impressum/": ["src/content/team"],
+  "/kennenlernen/": ["src/content/events"],
   "/kennenlernen/aufnahme-kindergarten/": ["src/content/settings/kindergarten-admission.yml"],
-  "/kennenlernen/aufnahme-schule/": ["src/content/settings/school-admission.yml"],
+  "/kennenlernen/aufnahme-schule/": [
+    "src/content/settings/school-admission.yml",
+    "src/content/events",
+  ],
   "/kennenlernen/kosten/": [
     "src/content/settings/school-fees.yml",
     "src/content/settings/kindergarten-fees.yml",

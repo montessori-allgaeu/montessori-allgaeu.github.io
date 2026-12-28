@@ -8,6 +8,46 @@ function getSocialCardPathSlug(pathname: string) {
   return pathname === "/" ? "startseite" : pathname.replace(/^\/|\/$/g, "").replaceAll("/", "-");
 }
 
+test("every page in the release renders, fits the viewport and has working internal destinations", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  const pages = getSitemapUrls(await (await request.get("/sitemap-0.xml")).text()).map(
+    (url) => new URL(url).pathname,
+  );
+  expect(pages).toContain("/");
+  const ids = new Map<string, Set<string>>();
+  const links = new Map<string, string>();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(page.url() + " " + error.message));
+  for (const path of pages) {
+    const response = await page.goto(path);
+    expect(response?.ok(), path).toBe(true);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 }), path).toBeVisible();
+    const result = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        ids: [...document.querySelectorAll("[id]")].map((element) => element.id),
+        links: [...document.links]
+          .filter((link) => link.origin === location.origin && link.pathname.endsWith("/"))
+          .map((link) => link.pathname + link.hash),
+      };
+    });
+    expect(result.overflow, path).toBeLessThanOrEqual(1);
+    ids.set(path, new Set(result.ids));
+    for (const link of result.links) links.set(link, path);
+  }
+  for (const [link, source] of links) {
+    const [path, id] = link.split("#");
+    const context = source + " → " + link;
+    expect(ids.has(path), context).toBe(true);
+    if (id) expect(ids.get(path)?.has(decodeURIComponent(id)), context).toBe(true);
+  }
+  expect(errors).toEqual([]);
+});
+
 test("current sitemap includes a valid lastmod value for every page", async ({ request }) => {
   const response = await request.get("/sitemap-0.xml");
   const sitemap = await response.text();

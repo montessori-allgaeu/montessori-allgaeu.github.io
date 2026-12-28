@@ -294,7 +294,18 @@ export function CostEditor(props: ContentEditorProps) {
       </div>
     );
 
-  const order = ["intro", "subsidyAmount", "subsidyNote", "rows"];
+  const order = [
+    "intro",
+    "validFrom",
+    "validUntil",
+    "subsidyAmount",
+    "subsidyResidence",
+    "subsidyFrom",
+    "subsidyUntil",
+    "subsidyNote",
+    "subsidyAfterNote",
+    "rows",
+  ];
   return (
     <div className="table-editor">
       {[...fields]

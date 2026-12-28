@@ -40,7 +40,7 @@ export type WebsiteSettings = {
   };
   meals: CollectionEntry<"mealSettings">["data"];
   costs: {
-    schoolFees: Pick<CollectionEntry<"schoolFeeSettings">["data"], "intro" | "rows">;
+    schoolFees: CollectionEntry<"schoolFeeSettings">["data"];
     kindergartenFees: CollectionEntry<"kindergartenFeeSettings">["data"];
     deposit: CollectionEntry<"communityContributionSettings">["data"]["deposit"];
     parentWork: CollectionEntry<"communityContributionSettings">["data"]["parentWork"];
@@ -229,7 +229,7 @@ export async function getWebsiteSettings(): Promise<WebsiteSettings> {
     },
     meals: meals.data,
     costs: {
-      schoolFees: { intro: schoolFees.data.intro, rows: schoolFees.data.rows },
+      schoolFees: schoolFees.data,
       kindergartenFees: kindergartenFees.data,
       deposit: contributions.data.deposit,
       parentWork: contributions.data.parentWork,

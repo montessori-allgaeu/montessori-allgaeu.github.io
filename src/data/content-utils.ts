@@ -9,11 +9,11 @@ export function formatGermanPhoneHref(phone: string): string {
   return compact;
 }
 
-export function formatGermanLongDate(date: string): string {
+export function formatGermanLongDate(date: string, includeYear = true): string {
   return new Intl.DateTimeFormat("de-DE", {
     day: "numeric",
     month: "long",
-    year: "numeric",
+    year: includeYear ? "numeric" : undefined,
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
 }

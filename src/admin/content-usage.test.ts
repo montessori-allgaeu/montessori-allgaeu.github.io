@@ -46,10 +46,24 @@ test("nur der nächste Kennenlerntermin wird auf der Kennenlernseite angezeigt",
       date: "2026-11-15",
       category: "Kennenlernen",
     }),
+    record("events", "staff", {
+      title: "Hospitation für Fachkräfte",
+      date: "2026-10-16",
+      category: "Kennenlernen",
+      audience: "Pädagogik & Ausbildung",
+    }),
   ];
   expect(links(items[2], items)).toEqual(["/termine/", "/kennenlernen/"]);
-  for (const item of [items[0], items[1], items[3]])
+  expect(links(items[0], items)).toEqual([]);
+  for (const item of [items[1], items[3], items[4]])
     expect(links(item, items)).toEqual(["/termine/"]);
+});
+
+test("Vereinsbeiträge erscheinen auf Kosten- und Vereinsseite", () => {
+  expect(links(record("communityContributionSettings", "community-contributions", {}))).toEqual([
+    "/kennenlernen/kosten/",
+    "/gemeinschaft/traeger-verein/",
+  ]);
 });
 
 test("Team und Vorstand erscheinen nur an ihren zugewiesenen Stellen", () => {

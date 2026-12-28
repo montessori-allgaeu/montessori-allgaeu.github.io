@@ -1,5 +1,6 @@
 import type { ContentMutation, ContentRecord } from "./types";
 import { getNextIntroductionEvent } from "../data/introduction-events";
+import { today } from "../data/calendar";
 
 type Page = { href: string; label: string };
 const page = (href: string, label: string): Page => ({ href, label });
@@ -15,6 +16,11 @@ export function contentUsage(
 ): { pages: Page[]; note?: string } {
   switch (record.collection) {
     case "events": {
+      if (record.data.date && String(record.data.date) < today(now))
+        return {
+          pages: [],
+          note: "Vergangene Termine erscheinen nicht mehr im öffentlichen Kalender.",
+        };
       const next = getNextIntroductionEvent(
         records
           .filter((item) => item.collection === "events")
@@ -22,6 +28,8 @@ export function contentUsage(
             id: item.id,
             title: String(item.data.title),
             date: String(item.data.date),
+            audience: String(item.data.audience ?? "Alle"),
+            registrationDeadline: String(item.data.registrationDeadline ?? ""),
             category: String(item.data.category),
           })),
         now,
@@ -103,7 +111,8 @@ export function contentUsage(
       return { pages: [afternoon] };
     case "schoolFeeSettings":
     case "kindergartenFeeSettings":
-    case "communityContributionSettings":
       return { pages: [costs] };
+    case "communityContributionSettings":
+      return { pages: [costs, association] };
   }
 }

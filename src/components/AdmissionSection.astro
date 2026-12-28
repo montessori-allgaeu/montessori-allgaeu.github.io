@@ -1,0 +1,93 @@
+---
+import AdmissionAddress from "@/components/AdmissionAddress.astro";
+import TextLink from "@/components/TextLink.astro";
+import { today } from "@/data/calendar";
+import { getLinkedDownload, type WebsiteSettings } from "@/data/content";
+
+interface Props {
+  area: "Schule" | "Kindergarten";
+  settings: WebsiteSettings;
+}
+
+const isSchool = Astro.props.area === "Schule";
+const { contact, schoolAdmission, kindergartenAdmission } = Astro.props.settings;
+const { schoolYear, applicationDeadline, applicationDeadlineLabel } = isSchool
+  ? schoolAdmission
+  : kindergartenAdmission;
+const documentHref = await getLinkedDownload(
+  isSchool ? "absichtserklaerung-schule" : "anmeldeantrag-kindergarten",
+);
+const recipient = isSchool ? "Schulbüro" : "Kindergarten";
+const destination = isSchool ? "das Schulbüro" : "den Kindergarten";
+const email = isSchool ? contact.email : contact.kindergartenEmail;
+---
+
+<section
+  class="section"
+  id="aufnahmefristen"
+  data-admission-deadline={applicationDeadline}
+  data-closed={applicationDeadline < today() || undefined}
+>
+  <div class="container grid-2">
+    <div>
+      <p class="eyebrow">{isSchool ? "Schuljahr" : "Kindergartenjahr"} {schoolYear}</p>
+      <h2 data-open-only>Jetzt anmelden.</h2>
+      <h2 data-closed-only>Die Anmeldefrist ist abgelaufen.</h2>
+      <div class="notice">
+        <p>
+          <span data-open-only
+            >{
+              isSchool
+                ? "Schickt die ausgefüllte Absichtserklärung bis zum"
+                : "Schickt den ausgefüllten Aufnahmebogen bis zum"
+            }</span
+          >
+          <span data-closed-only
+            >Die Frist für {isSchool ? "die Absichtserklärung" : "den Aufnahmebogen"} endete am</span
+          >{" "}
+          <time datetime={applicationDeadline}>{applicationDeadlineLabel}</time><span data-open-only
+            >{" "}per E-Mail oder Post an {destination}</span
+          >.
+          <span data-closed-only
+            >{" "}Bei Fragen zur Aufnahme wendet euch bitte an {destination}.</span
+          >
+        </p>
+      </div>
+      <AdmissionAddress {recipient} {email} address={contact.address} />
+    </div>
+    <div>
+      <a class="button" data-open-only href={documentHref}>
+        {isSchool ? "Absichtserklärung" : "Aufnahmebogen"} herunterladen
+      </a>
+      <p class="lead">
+        Infoabende, Tage der offenen Tür und weitere Möglichkeiten, die Monte persönlich
+        kennenzulernen, veröffentlichen wir auf unserer Terminseite.
+      </p>
+      <slot>
+        <TextLink href="/termine/" label="Termine ansehen" />
+      </slot>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { watchCalendar } from "@/data/watch-calendar";
+
+  const section = document.querySelector<HTMLElement>("[data-admission-deadline]");
+  if (section) {
+    watchCalendar((day) => {
+      section.toggleAttribute("data-closed", section.dataset.admissionDeadline! < day);
+    });
+  }
+</script>
+
+<style>
+  [data-closed] [data-open-only],
+  [data-admission-deadline]:not([data-closed]) [data-closed-only] {
+    display: none;
+  }
+
+  .button {
+    margin-bottom: 1.5rem;
+  }
+</style>

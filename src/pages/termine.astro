@@ -4,9 +4,13 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import PageIntro from "@/components/PageIntro.astro";
 import CTASection from "@/components/CTASection.astro";
 import { getEvents } from "@/data/content";
+import { today } from "@/data/calendar";
+import { formatGermanLongDate } from "@/data/content-utils";
+import { eventAudiences } from "@/data/introduction-events";
 import { getSeoLayoutProps, seoPages } from "@/data/seo";
 
-const events = await getEvents();
+const buildDay = today();
+const events = (await getEvents()).filter((event) => event.date >= buildDay);
 const dateFromIso = (date: string) => new Date(`${date}T00:00:00Z`);
 const day = (date: string) =>
   new Intl.DateTimeFormat("de-DE", { day: "2-digit", timeZone: "UTC" }).format(dateFromIso(date));
@@ -32,56 +36,75 @@ const fullDate = (date: string) =>
   />
 
   <section class="section">
-    <div class="container">
+    <div class="container" data-event-calendar>
+      <label class="event-filter" hidden>
+        Termine für
+        <select>
+          {eventAudiences.map((audience) => <option value={audience}>{audience}</option>)}
+        </select>
+      </label>
+      <p class="event-count small" role="status"></p>
       {
-        events.length > 0 ? (
-          events.map((event) => (
-            <article class="event">
-              <div class="event__date">
-                <>
-                  <span>{day(event.date)}</span>
-                  <small>{monthAndYear(event.date)}</small>
-                </>
-              </div>
-              <div class="event__content">
-                <p class="eyebrow">{event.category}</p>
-                <h2>{event.title}</h2>
-                <p>
-                  {event.description.split("Schulbüro").map((text, index) => (
-                    <>
-                      {index > 0 && <a href="/kontakt/">Schulbüro</a>}
-                      {text}
-                    </>
-                  ))}
+        events.map((event) => (
+          <article class="event" data-date={event.date} data-audience={event.audience}>
+            <div class="event__date">
+              <>
+                <span>{day(event.date)}</span>
+                <small>{monthAndYear(event.date)}</small>
+              </>
+            </div>
+            <div class="event__content">
+              <p class="eyebrow">
+                {event.category} · {event.audience}
+              </p>
+              <h2>{event.title}</h2>
+              <p>
+                {event.description.split("Schulbüro").map((text, index) => (
+                  <>
+                    {index > 0 && <a href="/kontakt/">Schulbüro</a>}
+                    {text}
+                  </>
+                ))}
+              </p>
+              {event.registrationDeadline && (
+                <p class="event__registration">
+                  <span>
+                    {event.registrationDeadline < buildDay
+                      ? "Anmeldung geschlossen"
+                      : "Anmeldeschluss"}
+                  </span>
+                  {" · "}
+                  <time datetime={event.registrationDeadline}>
+                    {formatGermanLongDate(event.registrationDeadline)}
+                  </time>
                 </p>
-                <ul class="event__meta">
-                  <li>
-                    <CalendarDays size={17} aria-hidden="true" />
-                    <time datetime={event.date}>{fullDate(event.date)}</time>
-                  </li>
-                  <li>
-                    <Clock size={17} aria-hidden="true" />
-                    {event.time}
-                  </li>
-                  <li>
-                    <MapPin size={17} aria-hidden="true" />
-                    {event.location}
-                  </li>
-                </ul>
-              </div>
-            </article>
-          ))
-        ) : (
-          <div class="empty-state">
-            <p class="eyebrow">Aktuell keine öffentlichen Termine</p>
-            <h2>Neue Termine folgen.</h2>
-            <p class="lead">
-              Neue Kennenlern- und Gemeinschaftstermine veröffentlichen wir hier, sobald sie
-              verbindlich feststehen.
-            </p>
-          </div>
-        )
+              )}
+              <ul class="event__meta">
+                <li>
+                  <CalendarDays size={17} aria-hidden="true" />
+                  <time datetime={event.date}>{fullDate(event.date)}</time>
+                </li>
+                <li>
+                  <Clock size={17} aria-hidden="true" />
+                  {event.time}
+                </li>
+                <li>
+                  <MapPin size={17} aria-hidden="true" />
+                  {event.location}
+                </li>
+              </ul>
+            </div>
+          </article>
+        ))
       }
+      <div class="empty-state" hidden={events.length > 0}>
+        <p class="eyebrow">Aktuell keine öffentlichen Termine</p>
+        <h2>Neue Termine folgen.</h2>
+        <p class="lead">
+          Neue Kennenlern- und Gemeinschaftstermine veröffentlichen wir hier, sobald sie verbindlich
+          feststehen.
+        </p>
+      </div>
     </div>
   </section>
 
@@ -95,7 +118,87 @@ const fullDate = (date: string) =>
   />
 </BaseLayout>
 
+<script>
+  import { watchCalendar } from "@/data/watch-calendar";
+
+  const calendar = document.querySelector<HTMLElement>("[data-event-calendar]")!;
+  const filter = calendar.querySelector("label")!;
+  const audience = filter.querySelector("select")!;
+  const entries = [...calendar.querySelectorAll<HTMLElement>(".event")];
+  const empty = calendar.querySelector<HTMLElement>(".empty-state")!;
+
+  function filterEvents() {
+    let count = 0;
+    for (const entry of entries) {
+      entry.hidden =
+        !entry.isConnected ||
+        (audience.value !== "Alle" &&
+          entry.dataset.audience !== "Alle" &&
+          entry.dataset.audience !== audience.value);
+      if (!entry.hidden) count++;
+    }
+    calendar.querySelector('[role="status"]')!.textContent =
+      count === 0 ? "" : count === 1 ? "Ein Termin" : count + " Termine";
+    empty.hidden = count > 0;
+  }
+
+  audience.addEventListener("change", filterEvents);
+  watchCalendar((day) => {
+    const groups = new Set<string>();
+    for (const entry of entries) {
+      if (entry.dataset.date! < day) {
+        entry.remove();
+        continue;
+      }
+      groups.add(entry.dataset.audience!);
+      const registration = entry.querySelector(".event__registration");
+      if (registration) {
+        registration.querySelector("span")!.textContent =
+          registration.querySelector("time")!.dateTime < day
+            ? "Anmeldung geschlossen"
+            : "Anmeldeschluss";
+      }
+    }
+    if (!groups.has(audience.value)) audience.value = "Alle";
+    for (const option of audience.options) {
+      option.hidden = option.value !== "Alle" && !groups.has(option.value);
+    }
+    filter.hidden = groups.size < 2;
+    filterEvents();
+  });
+</script>
+
 <style>
+  .event-filter:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.6rem;
+    font-weight: 600;
+  }
+
+  .event-filter[hidden] + .event-count {
+    display: none;
+  }
+
+  .event-filter select {
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  .event[hidden] {
+    display: none;
+  }
+
+  .event__registration {
+    font-weight: 700;
+  }
+
   .event {
     display: grid;
     grid-template-columns: 10rem minmax(0, 1fr);
@@ -105,7 +208,7 @@ const fullDate = (date: string) =>
     border-bottom: 1px solid var(--color-line);
   }
 
-  .event + .event {
+  .event:not([hidden]) ~ .event {
     border-top: 0;
   }
 
@@ -136,6 +239,8 @@ const fullDate = (date: string) =>
 
   .event__content h2 {
     font-size: clamp(2.6rem, 5vw, 4.5rem);
+    hyphens: auto;
+    overflow-wrap: anywhere;
   }
 
   .event__meta {
@@ -151,7 +256,7 @@ const fullDate = (date: string) =>
     display: flex;
     gap: 0.5rem;
     align-items: center;
-    color: var(--color-muted);
+    color: var(--color-text);
     font-size: 0.8rem;
   }
 

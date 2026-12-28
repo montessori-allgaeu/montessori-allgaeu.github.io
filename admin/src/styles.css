@@ -456,6 +456,25 @@ strong {
   gap: 10px;
   margin: 27px 0 28px;
 }
+.freshness {
+  margin-bottom: 20px;
+  padding-inline: 18px;
+  border-left: 3px solid #d7a24b;
+  background: var(--surface);
+}
+.freshness summary {
+  padding: 16px 0;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.freshness summary span {
+  color: var(--terracotta);
+  white-space: nowrap;
+}
+.freshness .record-row + .record-row {
+  border-top: 1px solid var(--line);
+}
 .dashboard-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

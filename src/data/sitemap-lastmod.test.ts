@@ -5,6 +5,14 @@ import { describe, expect, it } from "vitest";
 import { getSitemapLastModified, getSitemapSourcePaths } from "./sitemap-lastmod";
 
 describe("sitemap lastmod sources", () => {
+  it.each(["/termine/", "/kennenlernen/", "/kennenlernen/aufnahme-schule/"])(
+    "tracks calendar changes on %s",
+    (path) => {
+      expect(getSitemapSourcePaths("https://montessori-allgaeu.de" + path)).toContain(
+        "src/content/events",
+      );
+    },
+  );
   it("tracks the page and matching editorial content used by a dynamic job route", () => {
     const projectRoot = mkdtempSync(join(tmpdir(), "sitemap-lastmod-"));
     const fixturePaths = [
@@ -45,6 +53,7 @@ describe("sitemap lastmod sources", () => {
     );
 
     expect(sources).toContain("src/components/AnonymousBoardContact.astro");
+    expect(sources).toContain("src/content/settings/community-contributions.yml");
   });
 
   it("tracks only the SEO definition and editorial image used by the page", () => {

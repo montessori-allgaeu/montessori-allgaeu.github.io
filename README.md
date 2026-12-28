@@ -37,6 +37,8 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+Die öffentlichen Playwright-Tests bauen die Website und starten dafür eine eigene lokale Vorschau. Mit `PLAYWRIGHT_STATIC=1 npm run test:e2e` lässt sich ein unmittelbar zuvor geprüfter Build wiederverwenden. `npm run test:all` kombiniert beide Prüfungen so ohne zweiten Build. Neben den einzelnen Abläufen werden alle Sitemap-Seiten auf Desktop und Mobil auf Darstellungsfehler, Skriptfehler und interne Linkziele geprüft.
+
 Für einen manuellen Mobil-Screenshot Chromium direkt über den vorbereiteten Befehl starten:
 
 ```sh
@@ -88,9 +90,15 @@ Die Verwaltung ist über `noindex` von Suchmaschinen ausgeschlossen. Ihre `robot
 
 Die Monte-Verwaltung ersetzt Pages CMS. Es gibt keine Entwürfe: **Speichern** bestätigt die dauerhaft angenommene Änderung sofort; Prüfung, Übernahme in Git und Veröffentlichung laufen im Hintergrund. Andere Einträge können währenddessen bearbeitet werden. Der gespeicherte Stand bleibt beim Neuladen sichtbar; „Auf der Website sichtbar“ erscheint erst nach bestätigter Veröffentlichung. Einträge können angelegt, bearbeitet oder gelöscht werden. **Löschen** wird nach Bestätigung direkt gespeichert und über denselben geprüften Weg veröffentlicht; fest verknüpfte Pflichtunterlagen und Einstellungen bleiben erhalten. Kontaktdaten, Menschen und Dokumente werden zentral an allen passenden Stellen verwendet.
 
-Inhalte lassen sich direkt in den geöffneten Feldern ändern; die Speicherleiste bleibt am unteren Bildschirmrand erreichbar. Unter **Downloads** öffnet **PDF ersetzen** direkt die Dateiauswahl. Danach kann die neue PDF geprüft und zusammen mit Titel oder weiteren Angaben gespeichert werden. Beim Austausch bleibt der bestehende Dateilink erhalten.
+Inhalte lassen sich direkt in den geöffneten Feldern ändern; die Speicherleiste bleibt am unteren Bildschirmrand erreichbar. Unter **Downloads** öffnet **PDF ersetzen** direkt die Dateiauswahl. Danach kann die neue PDF geprüft und zusammen mit Titel oder weiteren Angaben gespeichert werden. Beim Austausch bleibt der bestehende Dateilink erhalten. Vorlagen übernehmen weder PDF-Dateien noch Fotos. Das gemeinsame Inhaltsmodell verhindert, dass mehrere Einträge dieselbe Datei ersetzen können.
 
-Fehlgeschlagene Dateiänderungen können nur wiederholt werden, solange die benötigten Uploads verfügbar sind. Nach deren Ablauf führen **Eingaben überarbeiten** und die erneute Dateiauswahl zu einem neuen Auftrag; Texte bleiben erhalten. Bereits in Git übernommene Änderungen lassen sich ohne temporäre Uploads erneut veröffentlichen. Die Zustandsmodelle stehen im [Betriebshandbuch](docs/verwaltung-betrieb.md#zustandsmodelle-der-verwaltung).
+Der Astro-Build übernimmt nur die in `src/content/downloads/` eingetragenen PDFs in die Veröffentlichung. `scripts/published-downloads.ts` entfernt ungenutzte PDFs aus `dist/downloads/`. Beim Löschen eines Downloads entfällt damit auch der Direktlink nach erfolgreichem Deployment. Die Originale unter `public/downloads/` bleiben im öffentlichen Repository und im lokalen Entwicklungsserver vorhanden.
+
+Fehlgeschlagene Dateiänderungen können nur wiederholt werden, solange die benötigten Uploads verfügbar sind. Nach deren Ablauf führen **Eingaben überarbeiten** und die erneute Dateiauswahl zu einem neuen Auftrag; Texte bleiben erhalten. Bereits in Git übernommene Änderungen lassen sich ohne temporäre Uploads erneut veröffentlichen. Sobald ein GitHub-Prüflauf vorliegt, ist er in der Änderungsübersicht und im betroffenen Editor verlinkt. Die Zustandsmodelle stehen im [Betriebshandbuch](docs/verwaltung-betrieb.md#zustandsmodelle-der-verwaltung).
+
+Die Übersicht zeigt unter **Aktualität prüfen** Fristen und ältere Inhalte mit einem direkten Weg zum Eintrag. Die Regeln in `src/admin/freshness.ts` laufen lokal in der Verwaltung. Die [Inhaltsanleitung](docs/inhalte-pflegen.md) beschreibt die Zeiträume. Die Website berücksichtigt Termine, Aufnahmefristen und befristete Ermäßigungen beim Build und im Browser nach dem Berliner Kalendertag. Vereinsbeiträge auf Kosten- und Vereinsseite kommen aus derselben Einstellung.
+
+Für die [erste Einführung der neuen Termin- und Beitragsfelder](docs/verwaltung-betrieb.md#umstellung-auf-zielgruppen-und-beitragszeiträume) zuerst den kompatiblen Worker veröffentlichen. Der Publisher schreibt Datumswerte in Anführungszeichen, damit Verwaltung und Astro sie durchgängig als ISO-Text lesen.
 
 Die Übersicht führt direkt zu häufigen Aktionen, den zuletzt gespeicherten Inhalten des Teams und den nächsten Terminen. Neue Termine können Angaben aus vorhandenen Terminen übernehmen; das neue Datum bleibt erhalten. Verknüpfte Website-Seiten sind im Editor direkt erreichbar. Sortierpfeile werden bei Bedarf über **Reihenfolge ändern** eingeblendet.
 
@@ -133,6 +141,8 @@ Formspark prüft Einreichungen automatisch auf Spam. Das Formular enthält zusä
 `_honeypot`; Turnstile oder ein weiterer Dienst wird erst bei tatsächlich auftretendem Spam ergänzt.
 Automatisierte Tests müssen Requests an `https://submit-form.com/**` immer abfangen und dürfen keine
 echten Einreichungen erzeugen.
+
+Während der Übermittlung bleiben beide Textfelder schreibgeschützt. Bei Fehlern oder Zeitüberschreitung kann der erhaltene Text wieder bearbeitet werden.
 
 Betriebsroutine:
 

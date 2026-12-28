@@ -1,0 +1,28 @@
+---
+import { formatGermanLongDate } from "@/data/content-utils";
+interface Props {
+  validFrom?: string;
+  validUntil?: string;
+}
+const { validFrom, validUntil } = Astro.props;
+---
+
+{
+  (validFrom || validUntil) && (
+    <p class="small">
+      Gültig
+      {validFrom && (
+        <>
+          {" "}
+          ab <time datetime={validFrom}>{formatGermanLongDate(validFrom)}</time>
+        </>
+      )}
+      {validUntil && (
+        <>
+          {" "}
+          bis <time datetime={validUntil}>{formatGermanLongDate(validUntil)}</time>
+        </>
+      )}
+    </p>
+  )
+}

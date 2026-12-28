@@ -4,7 +4,8 @@ import { Image } from "astro:assets";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PageIntro from "@/components/PageIntro.astro";
 import AnonymousBoardContact from "@/components/AnonymousBoardContact.astro";
-import { getTeam, getLinkedDownload } from "@/data/content";
+import { getTeam, getLinkedDownload, getWebsiteSettings } from "@/data/content";
+import FeeValidity from "@/components/FeeValidity.astro";
 import { getSeoLayoutProps, seoPages } from "@/data/seo";
 import landesverbandLogo from "@/assets/brand/official/logo-montessori-landesverband-bayern.svg";
 
@@ -28,6 +29,7 @@ const getInitials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 const documentHref = await getLinkedDownload("beitrittserklaerung-verein");
+const { membership } = (await getWebsiteSettings()).costs;
 ---
 
 <BaseLayout {...getSeoLayoutProps(seoPages.verein)}>
@@ -251,10 +253,9 @@ const documentHref = await getLinkedDownload("beitrittserklaerung-verein");
       </div>
       <div class="membership-actions">
         <p class="membership-actions__label">Jährlicher Mitgliedsbeitrag</p>
+        <FeeValidity {...membership} />
         <ul class="editorial-list membership-list">
-          <li>Familien: 50 € jährlich</li>
-          <li>Einzelpersonen: 40 € jährlich</li>
-          <li>Alleinerziehende: 30 € jährlich</li>
+          {membership.rows.map((row) => <li>{row}</li>)}
         </ul>
         <div class="button-row">
           <a class="button button--light" href={documentHref}> Beitrittserklärung </a>

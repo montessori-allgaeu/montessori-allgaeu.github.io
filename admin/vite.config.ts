@@ -5,6 +5,8 @@ import { profileThumbnails } from "../scripts/profile-thumbnails.ts";
 
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
+  // The admin server and Astro run side by side and must keep separate dependency caches.
+  cacheDir: "../node_modules/.vite-admin",
   plugins: [react(), profileThumbnails(fileURLToPath(new URL("..", import.meta.url)))],
   build: {
     outDir: "../dist-admin",

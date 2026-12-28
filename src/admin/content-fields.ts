@@ -1,4 +1,10 @@
-import type { ContentDefinition } from "./content-model";
+import type { ContentDefinition, EditorField } from "./content-model";
+import { eventAudiences } from "../data/introduction-events";
+
+const validityFields = [
+  { key: "validFrom", label: "Gültig ab", type: "date", optional: true },
+  { key: "validUntil", label: "Gültig bis einschließlich", type: "date", optional: true },
+] satisfies EditorField[];
 
 export const contentFieldDefinitions = [
   {
@@ -40,10 +46,23 @@ export const contentFieldDefinitions = [
         ],
       },
       {
+        key: "audience",
+        label: "Zielgruppe",
+        type: "select",
+        options: eventAudiences.map((value) => ({ value, label: value })),
+      },
+      {
         key: "date",
         label: "Datum",
         type: "date",
         defaultValue: "",
+      },
+      {
+        key: "registrationDeadline",
+        label: "Anmeldeschluss",
+        type: "date",
+        optional: true,
+        description: "Falls eine Anmeldung nötig ist, den letzten möglichen Tag wählen.",
       },
       {
         key: "time",
@@ -1211,6 +1230,7 @@ export const contentFieldDefinitions = [
     directory: "src/content/settings",
     singleton: "school-fees",
     fields: [
+      ...validityFields,
       {
         key: "intro",
         label: "Einleitung zum Schulgeld",
@@ -1248,6 +1268,7 @@ export const contentFieldDefinitions = [
     directory: "src/content/settings",
     singleton: "kindergarten-fees",
     fields: [
+      ...validityFields,
       {
         key: "intro",
         label: "Einleitung",
@@ -1275,8 +1296,8 @@ export const contentFieldDefinitions = [
             {
               key: "effectiveAmount",
               description:
-                "Wird bei numerischen Eurobeträgen automatisch aus Grundbeitrag und Zuschuss berechnet.",
-              label: "Effektiver Beitrag mit Zuschuss",
+                "Wird bei numerischen Eurobeträgen automatisch aus Grundbeitrag und Ermäßigung berechnet.",
+              label: "Ermäßigter Beitrag",
               type: "text",
             },
           ],
@@ -1285,13 +1306,44 @@ export const contentFieldDefinitions = [
       },
       {
         key: "subsidyAmount",
-        label: "Monatlicher Beitragszuschuss",
+        label: "Monatliche Ermäßigung",
         type: "text",
       },
       {
+        key: "subsidyResidence",
+        label: "Wohnort für die Ermäßigung",
+        type: "text",
+        optional: true,
+        description:
+          "Nur den Ortsnamen eintragen. Leer lassen, wenn der Wohnort keine Rolle spielt.",
+      },
+      {
+        key: "subsidyFrom",
+        label: "Ermäßigung ab",
+        type: "date",
+        optional: true,
+        description: "Bis dahin zeigt die Website den Hinweis, aber noch keine ermäßigten Beträge.",
+      },
+      {
+        key: "subsidyUntil",
+        label: "Ermäßigung bis einschließlich",
+        type: "date",
+        optional: true,
+        description:
+          "Nach diesem Tag entfallen Hinweis und ermäßigte Beträge. Ohne Enddatum gilt die Ermäßigung unbefristet.",
+      },
+      {
         key: "subsidyNote",
-        label: "Hinweis zum Beitragszuschuss",
+        label: "Zusätzlicher Hinweis zur Ermäßigung",
         type: "textarea",
+        optional: true,
+      },
+      {
+        key: "subsidyAfterNote",
+        label: "Hinweis für die Zeit danach",
+        type: "textarea",
+        optional: true,
+        description: "Die Website ergänzt das Datum des Folgetags automatisch.",
       },
     ],
   },
@@ -1307,6 +1359,7 @@ export const contentFieldDefinitions = [
         label: "Elterneinlage",
         type: "object",
         fields: [
+          ...validityFields,
           {
             key: "intro",
             label: "Einleitung",
@@ -1425,6 +1478,7 @@ export const contentFieldDefinitions = [
         label: "Vereinsmitgliedschaft",
         type: "object",
         fields: [
+          ...validityFields,
           {
             key: "intro",
             label: "Einleitung",

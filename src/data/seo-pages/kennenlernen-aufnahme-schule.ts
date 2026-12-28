@@ -5,7 +5,7 @@ export default {
   path: "/kennenlernen/aufnahme-schule/",
   title: "Aufnahme in die Montessori-Schule",
   description:
-    "Der Aufnahmeweg in unsere Montessori-Schule in Oberstaufen: Infoabend, Absichtserklärung, Hospitation, Kennenlernen und gemeinsame Entscheidung.",
+    "So läuft die Aufnahme in die Montessori-Schule in Oberstaufen ab. Auf die Absichtserklärung folgen Infoabend, Hospitation und Kennenlernen.",
   breadcrumbLabel: "Aufnahme Schule",
   cardEyebrow: "AUFNAHME SCHULE",
   cardTitle: "Gemeinsam den passenden Weg finden.",

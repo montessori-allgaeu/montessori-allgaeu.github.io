@@ -132,6 +132,8 @@ test("a successful submission sends only the intended payload and cannot be dupl
   await expect(submit).toBeDisabled();
   await expect(submit).toHaveText("Wird übermittelt …");
   await expect.poll(() => requests.length).toBe(1);
+  await expect(message).not.toBeEditable();
+  await expect(desiredOutcome).not.toBeEditable();
   releaseResponse();
   await expect(contact.getByText("Euer Anliegen wurde übermittelt.")).toBeVisible();
   await expect(form).toBeHidden();
@@ -175,6 +177,8 @@ test("an HTTP error keeps both entries and offers another attempt", async ({ pag
   await expect(error).toContainText("Eure Eingaben sind erhalten");
   await expect(message).toHaveValue(messageText);
   await expect(desiredOutcome).toHaveValue(outcomeText);
+  await expect(message).toBeEditable();
+  await expect(desiredOutcome).toBeEditable();
   await expect(submit).toBeEnabled();
 });
 

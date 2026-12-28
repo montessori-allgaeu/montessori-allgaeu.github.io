@@ -25,22 +25,22 @@ import {
 } from "../../src/admin/content-sections";
 import { api, errorText, RequestError } from "./api";
 import { contentUsage } from "../../src/admin/content-usage";
-import { FieldInput, humanValue, EditableField, PdfReplaceInput } from "./Editor";
+import { watchCalendar } from "../../src/data/watch-calendar";
+import { EditableField, PdfReplaceInput } from "./Editor";
+import { Login } from "./Login";
+import { ConflictEditor } from "./ConflictEditor";
+import { ChangeList, RunLink } from "./ChangeList";
+import { YearPlanEditor, createYearPlan, type YearPlan } from "./YearPlanEditor";
+import { Dashboard } from "./Dashboard";
+import { makeId, newRecordData } from "./new-record";
+import { statusLabels, ongoing, pendingChange, editorialRecords } from "./changes";
 import { ContentEditor } from "./ContentEditor";
 import { AfternoonWeek } from "./AfternoonWeek";
 import { SortableRecordList } from "./SortableRecordList";
 import { PeopleTransferProvider } from "./PeopleTransfer";
 import { PublicationNotice } from "./PublicationNotice";
 import { Access, Profile } from "./Access";
-import {
-  recordKey,
-  titleOf,
-  today,
-  eventDate,
-  nextEvents,
-  recentContent,
-  eventTemplates,
-} from "./overview";
+import { recordKey, titleOf, today, eventDate, eventTemplates } from "./overview";
 import { stagedUploads, mediaPreviews, needsReselection, uploadMedia, mediaValueAt } from "./media";
 import { loadProfileThumbnails, ProfileThumbnail } from "./ProfileThumbnail";
 import {
@@ -51,7 +51,6 @@ import {
   editorLocked,
   editorUploads,
   openEditor,
-  type EditState,
 } from "./editor-machine";
 
 const capturedInvite = new URLSearchParams(location.hash.slice(1)).get("invite");
@@ -80,30 +79,6 @@ const areaDescriptions: Record<string, string> = {
   Kosten: "Beiträge und Gebühren übersichtlich an einem Ort.",
   Spenden: "Förderprojekte und Möglichkeiten, die Monte zu unterstützen.",
 };
-const statusLabels: Record<Change["status"], string> = {
-  queued: "Gespeichert · Website wird aktualisiert",
-  checking: "Gespeichert · Website wird aktualisiert",
-  committed: "Gespeichert · Website wird aktualisiert",
-  published: "Auf der Website sichtbar",
-  failed: "Veröffentlichung fehlgeschlagen",
-  conflict: "Gleichzeitig geändert",
-};
-const ongoing = (change: Change | undefined) =>
-  change && ["queued", "checking", "committed"].includes(change.status);
-const changeStatusLabel = (change: Change) =>
-  change.deleted && change.status === "published"
-    ? "Von der Website entfernt"
-    : statusLabels[change.status];
-const makeId = (data: ContentData) =>
-  `${
-    titleOf(data, "eintrag")
-      .toLowerCase()
-      .normalize("NFKD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 48) || "eintrag"
-  }-${crypto.randomUUID().slice(0, 8)}`;
 const failureKey = (change: Change) => `${change.id}:${change.updatedAt}:${change.status}`;
 function readSeenFailures(): string[] {
   try {
@@ -119,153 +94,6 @@ function initialArea() {
     "Übersicht"
   );
 }
-type YearPlan = {
-  year: string;
-  settings: ContentRecord;
-  offers: ContentMutation[];
-  requestId: string;
-  operationId?: string;
-};
-function pendingChange(record: { collection: string; id: string }, changes: Change[]) {
-  return changes.find(
-    (change) =>
-      ongoing(change) &&
-      change.saved?.mutations.some((mutation) => recordKey(mutation) === recordKey(record)),
-  );
-}
-function editorialRecords(records: ContentRecord[], changes: Change[]): ContentRecord[] {
-  const result = new Map(records.map((record) => [recordKey(record), record]));
-  // The API orders newest first. Apply older pending changes first.
-  for (const change of [...changes].reverse()) {
-    if (!ongoing(change)) continue;
-    for (const mutation of change.saved?.mutations ?? []) {
-      if (mutation.delete) result.delete(recordKey(mutation));
-      else result.set(recordKey(mutation), { ...mutation, version: mutation.baseVersion ?? "" });
-    }
-  }
-  return [...result.values()];
-}
-function Login({ invite, onEnrolled }: { invite: string | null; onEnrolled: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  return (
-    <main className="login-page">
-      <div className="login-brand">
-        MONTE <span>ALLGÄU</span>
-      </div>
-      <div className="login-content">
-        <p className="eyebrow">Unsere Website gemeinsam pflegen</p>
-        <h1>{invite ? "Willkommen an der Monte." : "Einfach aktuell halten."}</h1>
-        <p>
-          {invite
-            ? "Richte deinen Passkey ein. Beim nächsten Besuch genügt die Bestätigung auf deinem Gerät."
-            : "Termine, Menschen und alles, was Familien wissen sollen. Melde dich mit deinem Passkey an."}
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button
-          className="button login-button"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setError("");
-            try {
-              if (invite) {
-                await api.enroll(invite, "Mein Passkey");
-                onEnrolled();
-              } else await api.signIn();
-            } catch (cause) {
-              setError(errorText(cause));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {busy
-            ? "Bitte auf deinem Gerät bestätigen …"
-            : invite
-              ? "Passkey einrichten"
-              : "Mit Passkey anmelden"}
-          <span aria-hidden="true">↗</span>
-        </button>
-        <p className="hint">
-          {invite
-            ? "Der Link ist nur einmal verwendbar. Du brauchst kein Passwort."
-            : "Noch keinen Zugang oder Gerät verloren? Bitte einen Monte-Admin um einen Einrichtungslink."}
-        </p>
-        <a className="quiet-link" href="https://montessori-allgaeu.de">
-          Zur Monte-Website ↗
-        </a>
-      </div>
-      <p className="login-footer">Montessori-Gemeinschaft Allgäu</p>
-    </main>
-  );
-}
-
-function ChangeList({
-  changes,
-  onRetry,
-  onOpen,
-}: {
-  changes: Change[];
-  onOpen: (change: Change, mutation: ContentMutation) => void;
-  onRetry: (change: Change) => void;
-}) {
-  return (
-    <div className="plain-list change-list">
-      {changes.length ? (
-        changes.map((change) => (
-          <article className="change-row" key={change.id}>
-            <span className={`status-dot ${change.status}`} aria-hidden="true" />
-            <div>
-              <strong>{change.summary || "Website aktualisieren"}</strong>
-              <p className={`change-state ${change.status}`}>{changeStatusLabel(change)}</p>
-              {change.error && <p className="error-detail">{change.error}</p>}
-              {change.retry?.reason === "uploads_expired" && (
-                <p className="error-detail">
-                  Die Datei ist abgelaufen. Öffne die gespeicherten Eingaben und wähle die Datei
-                  erneut aus.
-                </p>
-              )}
-              {change.saved && (change.status === "failed" || change.status === "conflict") && (
-                <div className="row-actions">
-                  {change.saved.mutations.map((mutation) => (
-                    <button
-                      className="text-button"
-                      key={recordKey(mutation)}
-                      onClick={() => onOpen(change, mutation)}
-                    >
-                      {titleOf(mutation.data, getContentDefinition(mutation.collection).label)}{" "}
-                      ansehen
-                    </button>
-                  ))}
-                </div>
-              )}
-              <small>{new Date(change.updatedAt).toLocaleString("de-DE")}</small>
-            </div>
-            {change.status === "failed" && (
-              <button
-                className="text-button"
-                disabled={change.retry?.available === false}
-                onClick={() => onRetry(change)}
-              >
-                Erneut versuchen
-              </button>
-            )}
-          </article>
-        ))
-      ) : (
-        <p className="empty-state">
-          Hier erscheinen die gespeicherten Änderungen und ihr Veröffentlichungsstand.
-        </p>
-      )}
-    </div>
-  );
-}
-
 export function App() {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [initializing, setInitializing] = useState(true);
@@ -284,6 +112,8 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [past, setPast] = useState(false);
+  const [day, setDay] = useState(today);
+  useEffect(() => watchCalendar(setDay), []);
   const [offerYear, setOfferYear] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ path: string; message: string }[]>([]);
   const [invite, setInvite] = useState<string | null>(capturedInvite);
@@ -299,6 +129,7 @@ export function App() {
   const saving = busy || uploadsInProgress > 0 || !!ongoing(currentChange);
   const editingLocked = busy || editorLocked(editor);
   const conflict = editor?.phase.status === "comparing" ? editor.phase.latest : null;
+  const missingPdf = editor?.collection === "downloads" && !editor.data.file;
   const needsFileReselection = !!editor && needsReselection(editor.media, editor.data);
   const uploadBusy = (uploading: boolean, owner = editor ? recordKey(editor) : "") => {
     dispatchEditor(
@@ -539,23 +370,7 @@ export function App() {
   ) {
     if (!leaveEditor()) return;
     const definition = getContentDefinition(collection);
-    const data = source
-      ? structuredClone(source.data)
-      : definition.defaults({
-          schoolYear:
-            String(
-              snapshot?.records.find((record) => record.collection === "afternoonProgramSettings")
-                ?.data.activeSchoolYear ?? "",
-            ) || undefined,
-          position:
-            snapshot?.records.filter((record) => record.collection === collection).length ?? 0,
-        });
-    if (source) {
-      if (typeof data.title === "string" && collection !== "events") data.title += " (Kopie)";
-      if (collection === "events") data.date = today();
-      if (typeof data.name === "string") data.name += " (Kopie)";
-      if (collection === "jobs") data.datePosted = today();
-    }
+    const data = newRecordData(definition, recordList, source);
     if (newValues) Object.assign(data, newValues);
     const id = makeId(data);
     setArea(definition.area);
@@ -634,9 +449,13 @@ export function App() {
   }
   async function deleteRecord() {
     if (!editor || !canDeleteContent(editor) || editor.baseVersion === null) return;
+    const removal =
+      editor.collection === "downloads"
+        ? "Nach der Veröffentlichung ist die PDF auch über ihren bisherigen Direktlink nicht mehr auf der Website verfügbar. Die Datei bleibt im öffentlichen Git-Repository."
+        : "Der Eintrag wird aus der Verwaltung und von der Website entfernt.";
     if (
       !window.confirm(
-        `„${titleOf(editor.data)}“ löschen? Der Eintrag wird aus der Verwaltung und von der Website entfernt. Nicht gespeicherte Änderungen werden verworfen.`,
+        `„${titleOf(editor.data)}“ löschen? ${removal} Nicht gespeicherte Änderungen werden verworfen.`,
       )
     )
       return;
@@ -660,7 +479,7 @@ export function App() {
     }
   }
   async function save() {
-    if (!editor || needsFileReselection) return;
+    if (!editor || missingPdf || needsFileReselection) return;
     await submit(
       [
         {
@@ -763,20 +582,7 @@ export function App() {
       setError("Die Angaben zum Nachmittagsprogramm konnten nicht geladen werden.");
       return;
     }
-    const active = String(settings.data.activeSchoolYear ?? "");
-    const yearMatch = /^(\d{4})\/(\d{2}|\d{4})$/.exec(active);
-    const nextYear = yearMatch
-      ? `${Number(yearMatch[1]) + 1}/${String(Number(yearMatch[2]) + 1).padStart(yearMatch[2].length, "0")}`
-      : active;
-    const offers = snapshot.records
-      .filter(
-        (record) => record.collection === "afternoonOffers" && record.data.schoolYear === active,
-      )
-      .map((record) => {
-        const data = { ...structuredClone(record.data), schoolYear: nextYear };
-        return { collection: record.collection, id: makeId(data), baseVersion: null, data };
-      });
-    setYearPlan({ year: nextYear, settings, offers, requestId: crypto.randomUUID() });
+    setYearPlan(createYearPlan(settings, snapshot.records));
   }
   async function refreshYearSettings() {
     if (!yearPlan) return;
@@ -809,7 +615,7 @@ export function App() {
     }
   }
   async function saveYearPlan() {
-    if (!yearPlan) return;
+    if (!yearPlan || busy || yearPlan.operationId) return;
     if (!yearPlan.year.trim() || !yearPlan.offers.length) {
       setError("Bitte gib das Schuljahr an und füge mindestens ein Angebot hinzu.");
       return;
@@ -843,7 +649,11 @@ export function App() {
       yearPlan.requestId,
     );
     if (change)
-      setYearPlan((current) => (current ? { ...current, operationId: change.id } : current));
+      setYearPlan((current) =>
+        current?.requestId === yearPlan.requestId
+          ? { ...current, operationId: change.id }
+          : current,
+      );
   }
 
   if (initializing)
@@ -867,8 +677,6 @@ export function App() {
       )
     : [];
   const areaDefinitions = contentDefinitions.filter((item) => item.area === area);
-  const recent = recentContent(recordList, changes);
-  const upcoming = nextEvents(recordList);
   const usage = editor ? contentUsage(editor, recordList) : null;
   const templates =
     editor?.collection === "events" && editor.baseVersion === null
@@ -1139,6 +947,7 @@ export function App() {
                 className="button"
                 disabled={
                   saving ||
+                  missingPdf ||
                   needsFileReselection ||
                   !dirty ||
                   currentChange?.status === "conflict" ||
@@ -1197,6 +1006,7 @@ export function App() {
                   </>
                 )}
                 {currentChange.error && <p>{currentChange.error}</p>}
+                <RunLink change={currentChange} />
                 {currentChange.status === "failed" && (
                   <div className="row-actions">
                     <button
@@ -1239,6 +1049,11 @@ export function App() {
                   </button>
                 )}
               </div>
+            )}
+            {missingPdf && (
+              <p className="editor-notice">
+                Bitte wähle für diesen Download eine eigene PDF-Datei aus.
+              </p>
             )}
             {needsFileReselection && (
               <p className="operation-banner" role="alert">
@@ -1293,10 +1108,14 @@ export function App() {
                         data: {
                           ...editor.data,
                           ...Object.fromEntries(
-                            ["title", "category", "time", "location", "description"].map((key) => [
-                              key,
-                              source.data[key],
-                            ]),
+                            [
+                              "title",
+                              "category",
+                              "audience",
+                              "time",
+                              "location",
+                              "description",
+                            ].map((key) => [key, source.data[key]]),
                           ),
                         },
                       });
@@ -1315,7 +1134,7 @@ export function App() {
             {editor.collection === "events" &&
               typeof editor.data.date === "string" &&
               editor.data.date &&
-              editor.data.date < today() && (
+              editor.data.date < day && (
                 <p className="editor-notice">
                   Dieser Termin liegt in der Vergangenheit. Prüfe das Datum, wenn du einen neuen
                   Termin ankündigen möchtest.
@@ -1371,296 +1190,28 @@ export function App() {
             )}
           </section>
         ) : yearPlan ? (
-          <section className="page-content editor-page">
-            <button className="text-button back-link" onClick={() => navigate(area)}>
-              ← Ganztag & Essen
-            </button>
-            <p className="eyebrow">Nachmittagsprogramm übernehmen</p>
-            <div className="editor-heading">
-              <h1>Neues Schuljahr</h1>
-            </div>
-            <div className="save-controls" role="region" aria-label="Änderungen speichern">
-              <span className="save-hint" aria-live="polite">
-                {yearPlan.operationId
-                  ? statusLabels[yearChange?.status ?? "checking"]
-                  : "Angebote prüfen und gemeinsam speichern"}
-              </span>
-              <button
-                className="button"
-                disabled={busy || !!ongoing(yearChange) || !!yearPlan.operationId}
-                onClick={() => void saveYearPlan()}
-              >
-                {busy
-                  ? "Wird gespeichert …"
-                  : yearPlan.operationId
-                    ? "Gespeichert ✓"
-                    : "Programm speichern"}
-              </button>
-            </div>
-            <p className="page-intro">
-              Prüfe die übernommenen Angebote. Beim Speichern wechseln alle Angebote und das aktive
-              Schuljahr gemeinsam. Bisherige Schuljahre bleiben erhalten.
-            </p>
-            {yearChange && (
-              <div className={`operation-banner ${yearChange.status}`} role="status">
-                {statusLabels[yearChange.status]}
-                {ongoing(yearChange) && (
-                  <>
-                    <p>
-                      Du kannst weiterarbeiten oder die Seite schließen. Das Programm wird im
-                      Hintergrund veröffentlicht.
-                    </p>
-                    <button className="text-button" onClick={() => navigate(area)}>
-                      Zurück zu Ganztag & Essen →
-                    </button>
-                  </>
-                )}
-                {yearChange.error && <p>{yearChange.error}</p>}
-                {yearChange.status === "failed" && (
-                  <div className="row-actions">
-                    <button className="text-button" onClick={() => void retry(yearChange)}>
-                      Erneut versuchen
-                    </button>
-                    <button
-                      className="text-button"
-                      onClick={() =>
-                        setYearPlan({
-                          ...yearPlan,
-                          operationId: undefined,
-                          requestId: crypto.randomUUID(),
-                        })
-                      }
-                    >
-                      Eingaben überarbeiten
-                    </button>
-                  </div>
-                )}
-                {yearChange.status === "conflict" && (
-                  <button
-                    className="text-button"
-                    disabled={busy}
-                    onClick={() => void refreshYearSettings()}
-                  >
-                    Aktuelle Einstellungen laden und meine Angebote behalten
-                  </button>
-                )}
-              </div>
-            )}
-            {error && (
-              <button
-                className="text-button"
-                disabled={busy}
-                onClick={() => void refreshYearSettings()}
-              >
-                Aktuelle Einstellungen laden und meine Angebote behalten
-              </button>
-            )}
-            <label className="year-input">
-              Neues Schuljahr
-              <input
-                value={yearPlan.year}
-                disabled={!!yearPlan.operationId}
-                onChange={(event) =>
-                  setYearPlan({
-                    ...yearPlan,
-                    year: event.currentTarget.value,
-                    requestId: crypto.randomUUID(),
-                  })
-                }
-              />
-            </label>
-            {yearPlan.offers.map((offer, index) => (
-              <details className="year-offer" key={offer.id}>
-                <summary>
-                  {titleOf(offer.data)} <span>{String(offer.data.weekday ?? "")}</span>
-                </summary>
-                <div className="year-offer-fields">
-                  {getContentDefinition("afternoonOffers")
-                    .fields.filter((field) => !["schoolYear", "position"].includes(field.key))
-                    .map((field) => (
-                      <div className="input-field" key={field.key}>
-                        <div className="field-label">{field.label}</div>
-                        <FieldInput
-                          field={field}
-                          value={offer.data[field.key]}
-                          onChange={(value) => {
-                            const data = { ...offer.data };
-                            if (value === undefined) delete data[field.key];
-                            else data[field.key] = value;
-                            setYearPlan({
-                              ...yearPlan,
-                              offers: yearPlan.offers.map((item, position) =>
-                                position === index ? { ...item, data } : item,
-                              ),
-                              requestId: crypto.randomUUID(),
-                            });
-                          }}
-                          collection="afternoonOffers"
-                          role={session.user.role}
-                          onUpload={() => {}}
-                          previews={previews}
-                          disabled={!!yearPlan.operationId}
-                        />
-                      </div>
-                    ))}
-                  <button
-                    className="text-button danger-text"
-                    disabled={!!yearPlan.operationId}
-                    onClick={() =>
-                      setYearPlan({
-                        ...yearPlan,
-                        offers: yearPlan.offers.filter((_, position) => position !== index),
-                        requestId: crypto.randomUUID(),
-                      })
-                    }
-                  >
-                    Nicht übernehmen
-                  </button>
-                </div>
-              </details>
-            ))}
-            <button
-              className="button secondary"
-              disabled={!!yearPlan.operationId}
-              onClick={() => {
-                const data = getContentDefinition("afternoonOffers").defaults({
-                  schoolYear: yearPlan.year,
-                  position: yearPlan.offers.length + 1,
-                });
-                setYearPlan({
-                  ...yearPlan,
-                  offers: [
-                    ...yearPlan.offers,
-                    { collection: "afternoonOffers", id: makeId(data), baseVersion: null, data },
-                  ],
-                  requestId: crypto.randomUUID(),
-                });
-              }}
-            >
-              + Angebot hinzufügen
-            </button>
-          </section>
+          <YearPlanEditor
+            yearPlan={yearPlan}
+            setYearPlan={setYearPlan}
+            role={session.user.role}
+            yearChange={yearChange}
+            busy={busy}
+            error={error}
+            onBack={() => navigate(area)}
+            onSave={saveYearPlan}
+            onRefresh={refreshYearSettings}
+            onRetry={retry}
+          />
         ) : area === "Übersicht" ? (
-          <section className="page-content dashboard">
-            <p className="eyebrow">Monte-Verwaltung</p>
-            <h1>Was steht heute an?</h1>
-            <p className="page-intro">
-              Inhalte ändern, speichern, fertig. Die Veröffentlichung läuft automatisch.
-            </p>
-            <div className="quick-actions">
-              <button className="button" onClick={() => newRecord("events")}>
-                + Termin hinzufügen
-              </button>
-              <button className="button secondary" onClick={() => navigate("Downloads")}>
-                PDF ersetzen
-              </button>
-              <button className="button secondary" onClick={() => navigate("Menschen")}>
-                Team aktualisieren
-              </button>
-            </div>
-            <div className="dashboard-columns">
-              <section aria-labelledby="recent-heading">
-                <div className="section-heading">
-                  <h2 id="recent-heading">Zuletzt bearbeitet</h2>
-                  <button className="text-button" onClick={() => navigate("Änderungen")}>
-                    Alle Änderungen →
-                  </button>
-                </div>
-                <div className="record-list">
-                  {recent.length ? (
-                    recent.map(({ record, change, mutation }) => (
-                      <button
-                        className="record-row dashboard-row"
-                        key={recordKey(record)}
-                        onClick={() => {
-                          if (
-                            mutation &&
-                            (change.status === "failed" || change.status === "conflict")
-                          )
-                            openSavedChange(change, mutation);
-                          else openRecord(record);
-                        }}
-                      >
-                        <span className="record-description">
-                          <strong>
-                            {titleOf(
-                              mutation?.data ?? record.data,
-                              getContentDefinition(record.collection).label,
-                            )}
-                          </strong>
-                          <small>
-                            {getContentDefinition(record.collection).label} ·{" "}
-                            {new Date(change.createdAt).toLocaleString("de-DE", {
-                              day: "numeric",
-                              month: "short",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              timeZone: "Europe/Berlin",
-                            })}
-                          </small>
-                          {change.status !== "published" && (
-                            <small className={`change-state ${change.status}`}>
-                              {changeStatusLabel(change)}
-                            </small>
-                          )}
-                        </span>
-                        <span className="record-arrow" aria-hidden="true">
-                          →
-                        </span>
-                      </button>
-                    ))
-                  ) : (
-                    <p className="empty-state">
-                      Hier erscheinen Inhalte, sobald jemand aus dem Team speichert.
-                    </p>
-                  )}
-                </div>
-              </section>
-              <section aria-labelledby="upcoming-heading">
-                <div className="section-heading">
-                  <h2 id="upcoming-heading">Nächste Termine</h2>
-                  <button className="text-button" onClick={() => navigate("Termine")}>
-                    Alle Termine →
-                  </button>
-                </div>
-                <div className="record-list">
-                  {upcoming.length ? (
-                    upcoming.map((record) => (
-                      <button
-                        className="record-row dashboard-row"
-                        key={recordKey(record)}
-                        onClick={() => openRecord(record)}
-                      >
-                        <span className="record-description">
-                          <small className="event-date">
-                            <time dateTime={String(record.data.date)}>
-                              {eventDate(String(record.data.date))}
-                            </time>
-                            {record.data.time ? ` · ${record.data.time}` : ""}
-                          </small>
-                          <strong>{titleOf(record.data)}</strong>
-                          {record.data.location ? (
-                            <small>{String(record.data.location)}</small>
-                          ) : null}
-                          {pendingChange(record, changes) && (
-                            <small>Gespeichert · Website wird aktualisiert</small>
-                          )}
-                        </span>
-                        <span className="record-arrow" aria-hidden="true">
-                          →
-                        </span>
-                      </button>
-                    ))
-                  ) : (
-                    <p className="empty-state">
-                      Noch keine kommenden Termine. Über „Termin hinzufügen“ legst du den nächsten
-                      an.
-                    </p>
-                  )}
-                </div>
-              </section>
-            </div>
-          </section>
+          <Dashboard
+            day={day}
+            records={recordList}
+            changes={changes}
+            navigate={navigate}
+            openRecord={openRecord}
+            onNewEvent={() => newRecord("events")}
+            openSavedChange={openSavedChange}
+          />
         ) : (
           <section className="page-content">
             <p className="eyebrow">Website pflegen</p>
@@ -1675,7 +1226,7 @@ export function App() {
                       checked={past}
                       onChange={(event) => setPast(event.currentTarget.checked)}
                     />
-                    Vergangene anzeigen
+                    Nur vergangene Termine anzeigen
                   </label>
                 )}
                 {area === "Ganztag & Essen" && (
@@ -1733,11 +1284,14 @@ export function App() {
                   let records = recordList.filter(
                     (record) => record.collection === item.collection,
                   );
-                  if (item.collection === "events" && !past)
-                    records = records.filter((record) => String(record.data.date ?? "") >= today());
+                  if (item.collection === "events")
+                    records = records.filter(
+                      (record) => String(record.data.date ?? "") < day === past,
+                    );
                   records = [...records].sort((left, right) =>
                     item.collection === "events"
-                      ? String(left.data.date).localeCompare(String(right.data.date))
+                      ? (past ? -1 : 1) *
+                        String(left.data.date).localeCompare(String(right.data.date))
                       : Number(left.data.position ?? 0) - Number(right.data.position ?? 0) ||
                         titleOf(left.data).localeCompare(titleOf(right.data), "de"),
                   );
@@ -1791,7 +1345,9 @@ export function App() {
                         {!entries.length && !section.newValues ? (
                           <p className="empty-state">
                             {item.collection === "events"
-                              ? "Keine kommenden Termine. Vergangene Termine lassen sich oben einblenden."
+                              ? past
+                                ? "Keine vergangenen Termine."
+                                : "Keine kommenden Termine. Vergangene Termine lassen sich oben einblenden."
                               : "Hier sind noch keine Einträge."}
                           </p>
                         ) : (
@@ -1898,82 +1454,5 @@ export function App() {
         )}
       </main>
     </div>
-  );
-}
-
-function ConflictEditor({
-  latest,
-  local,
-  onResolve,
-  onCancel,
-}: {
-  latest: ContentRecord;
-  local: EditState;
-  onResolve: (data: ContentData) => void;
-  onCancel: () => void;
-}) {
-  const [selection, setSelection] = useState<Record<string, "latest" | "local">>({});
-  const definition = getContentDefinition(local.collection);
-  const changed = definition.fields.filter(
-    (field) => JSON.stringify(local.data[field.key]) !== JSON.stringify(latest.data[field.key]),
-  );
-  const unresolved = changed.filter((field) => !selection[field.key]);
-  return (
-    <section className="conflict-panel">
-      <h2>Gemeinsam auf den aktuellen Stand bringen</h2>
-      <p>
-        Deine Eingaben sind erhalten. Wähle für jede abweichende Angabe den gewünschten Stand.
-        Anschließend kannst du speichern.
-      </p>
-      {changed.map((field) => (
-        <fieldset key={field.key}>
-          <legend>{field.label}</legend>
-          <label>
-            <input
-              type="radio"
-              name={`conflict-${field.key}`}
-              checked={selection[field.key] === "latest"}
-              onChange={() => setSelection({ ...selection, [field.key]: "latest" })}
-            />
-            <span>
-              <strong>Aktueller Stand</strong>
-              <span>{humanValue(latest.data[field.key])}</span>
-            </span>
-          </label>
-          <label>
-            <input
-              type="radio"
-              name={`conflict-${field.key}`}
-              checked={selection[field.key] === "local"}
-              onChange={() => setSelection({ ...selection, [field.key]: "local" })}
-            />
-            <span>
-              <strong>Deine Eingabe</strong>
-              <span>{humanValue(local.data[field.key])}</span>
-            </span>
-          </label>
-        </fieldset>
-      ))}
-      <div className="row-actions">
-        <button
-          className="button"
-          disabled={unresolved.length > 0}
-          onClick={() => {
-            const data = structuredClone(latest.data);
-            for (const field of changed)
-              if (selection[field.key] === "local") {
-                if (local.data[field.key] === undefined) delete data[field.key];
-                else data[field.key] = local.data[field.key];
-              }
-            onResolve(data);
-          }}
-        >
-          Auswahl übernehmen
-        </button>
-        <button className="text-button" onClick={onCancel}>
-          Später entscheiden
-        </button>
-      </div>
-    </section>
   );
 }

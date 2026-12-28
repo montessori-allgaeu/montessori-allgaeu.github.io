@@ -2,25 +2,36 @@
 import TextLink from "@/components/TextLink.astro";
 import type { Event } from "@/data/content";
 import { formatGermanLongDate } from "@/data/content-utils";
+import { isFamilyIntroductionEvent } from "@/data/introduction-events";
 
 interface Props {
   events: Event[];
+  compact?: boolean;
 }
 
-const { events } = Astro.props;
+const { events, compact } = Astro.props;
 ---
 
-<div class="next-event" data-next-introduction-event>
+<div class:list={["next-event", { "next-event--compact": compact }]} data-next-introduction-event>
   <div data-current-event></div>
   <div class="next-event__link">
     <TextLink href="/termine/" label="Termine ansehen" />
   </div>
   {
-    events.map((event) => (
-      <template data-date={event.date} data-title={event.title} data-category={event.category}>
+    events.filter(isFamilyIntroductionEvent).map((event) => (
+      <template
+        data-date={event.date}
+        data-title={event.title}
+        data-category={event.category}
+        data-audience={event.audience}
+        data-deadline={event.registrationDeadline}
+      >
         <div class="next-event__content">
           <div>
-            <p class="eyebrow">Nächste Gelegenheit zum Kennenlernen</p>
+            <p class="eyebrow">
+              Nächste Gelegenheit zum Kennenlernen
+              {event.audience !== "Alle" && ` · ${event.audience}`}
+            </p>
             <h2>{event.title}</h2>
             <p class="next-event__date">
               <time datetime={event.date}>{formatGermanLongDate(event.date)}</time>
@@ -28,7 +39,15 @@ const { events } = Astro.props;
               {event.time}
             </p>
           </div>
-          <p class="next-event__description">{event.description}</p>
+          <p class="next-event__description">
+            {event.description}
+            {event.registrationDeadline && (
+              <strong>
+                {" "}
+                Anmeldeschluss am {formatGermanLongDate(event.registrationDeadline)}.
+              </strong>
+            )}
+          </p>
         </div>
       </template>
     ))
@@ -37,6 +56,7 @@ const { events } = Astro.props;
 
 <script>
   import { getNextIntroductionEvent } from "@/data/introduction-events";
+  import { watchCalendar } from "@/data/watch-calendar";
 
   const updateNextEvents = () => {
     for (const container of document.querySelectorAll("[data-next-introduction-event]")) {
@@ -44,6 +64,8 @@ const { events } = Astro.props;
         title: template.dataset.title!,
         date: template.dataset.date!,
         category: template.dataset.category!,
+        audience: template.dataset.audience,
+        registrationDeadline: template.dataset.deadline,
         template,
       }));
       const next = getNextIntroductionEvent(events);
@@ -52,8 +74,7 @@ const { events } = Astro.props;
     }
   };
 
-  updateNextEvents();
-  window.addEventListener("pageshow", updateNextEvents);
+  watchCalendar(updateNextEvents);
 </script>
 
 <style>
@@ -106,6 +127,15 @@ const { events } = Astro.props;
 
   .next-event__link :global(a) {
     min-height: 44px;
+  }
+
+  .next-event--compact {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+  }
+
+  .next-event--compact .next-event__link {
+    grid-column: 1;
   }
 
   @media (max-width: 840px) {
