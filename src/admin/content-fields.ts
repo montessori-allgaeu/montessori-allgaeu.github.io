@@ -1296,8 +1296,8 @@ export const contentFieldDefinitions = [
             {
               key: "effectiveAmount",
               description:
-                "Wird bei numerischen Eurobeträgen automatisch aus Grundbeitrag und Zuschuss berechnet.",
-              label: "Effektiver Beitrag mit Zuschuss",
+                "Wird bei numerischen Eurobeträgen automatisch aus Grundbeitrag und Ermäßigung berechnet.",
+              label: "Ermäßigter Beitrag",
               type: "text",
             },
           ],
@@ -1306,21 +1306,37 @@ export const contentFieldDefinitions = [
       },
       {
         key: "subsidyAmount",
-        label: "Monatlicher Beitragszuschuss",
+        label: "Monatliche Ermäßigung",
         type: "text",
       },
       {
+        key: "subsidyResidence",
+        label: "Wohnort für die Ermäßigung",
+        type: "text",
+        optional: true,
+        description:
+          "Nur den Ortsnamen eintragen. Leer lassen, wenn der Wohnort keine Rolle spielt.",
+      },
+      {
+        key: "subsidyFrom",
+        label: "Ermäßigung ab",
+        type: "date",
+        optional: true,
+        description: "Bis dahin zeigt die Website den Hinweis, aber noch keine ermäßigten Beträge.",
+      },
+      {
         key: "subsidyUntil",
-        label: "Zuschuss bis einschließlich",
+        label: "Ermäßigung bis einschließlich",
         type: "date",
         optional: true,
         description:
-          "Nach diesem Tag zeigt die Website nur noch den Grundbeitrag. Ohne Datum gilt der Zuschuss unbefristet.",
+          "Nach diesem Tag entfallen Hinweis und ermäßigte Beträge. Ohne Enddatum gilt die Ermäßigung unbefristet.",
       },
       {
         key: "subsidyNote",
-        label: "Hinweis zum Beitragszuschuss",
+        label: "Zusätzlicher Hinweis zur Ermäßigung",
         type: "textarea",
+        optional: true,
       },
       {
         key: "subsidyAfterNote",

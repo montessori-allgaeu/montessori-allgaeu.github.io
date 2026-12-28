@@ -86,7 +86,7 @@ export function freshnessChecks(records: ContentRecord[], day: string) {
         break;
       case "kindergartenFeeSettings":
         fees("Kindergartenbeiträge", data);
-        deadline("Beitragszuschuss Kindergarten", data.subsidyUntil, "Zuschuss bis");
+        deadline("Ermäßigung Kindergartenbeitrag", data.subsidyUntil, "Ermäßigung bis");
         break;
       case "communityContributionSettings":
         fees("Elterneinlage", data.deposit);

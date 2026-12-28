@@ -6,16 +6,12 @@ schoolOffice:
   - "Dienstag: 7:30–15:30 Uhr"
   - "Mittwoch: 7:30–16:30 Uhr"
   - "Donnerstag: 7:30–13:30 Uhr"
-  - "Freitag: nicht besetzt"
+  - "Freitag: 7:30–12:00 Uhr"
 kindergarten:
   - days: Montag, Mittwoch und Freitag
     hours: 07:45 bis 13:00 Uhr
     details: []
-  - days: Dienstag
-    hours: 07:45 bis 13:00 Uhr
-    details:
-      - mit Mittagessen bis 14:00 Uhr
-  - days: Donnerstag
+  - days: Dienstag und Donnerstag
     hours: 07:45 bis 13:00 Uhr
     details:
       - mit Mittagessen bis 14:00 Uhr

@@ -49,11 +49,11 @@ Kontaktdaten, Personen und Dokumente werden an allen passenden Stellen übernomm
 - **Stellen und Spenden:** Texte direkt im Seitenlayout anklicken. Auf der Spendenseite kannst du
   auch zum **Hinweis auf der Startseite** wechseln. Suchmaschinenangaben findest du unter
   **Einstellungen**, die Kontodaten in einem eigenen Bereich.
-- **Kosten:** Beiträge in den Tabellen vergleichen und bearbeiten. Bei Kindergartenbeiträgen
-  steht der gemeinsame Zuschuss oberhalb; der effektive Beitrag wird weiterhin automatisch
-  berechnet, wenn Grundbeitrag und Zuschuss Eurobeträge sind. Nach dem letzten Zuschusstag
-  zeigt die Website nur den Grundbeitrag. Bei Mitgliedsbeiträgen genügt eine Änderung für die
-  Kosten- und Vereinsseite.
+- **Kosten:** Bei den Kindergartenbeiträgen kannst du Ermäßigung, Wohnort und Zeitraum
+  oberhalb der Tabelle eintragen. Die Verwaltung berechnet die ermäßigten Beiträge aus den
+  Eurobeträgen und zeigt sie auf der Website nur im gewählten Zeitraum. Den Geschwisterrabatt
+  pflegst du in der Einleitung. Bei Mitgliedsbeiträgen genügt eine Änderung für die Kosten- und
+  Vereinsseite.
 - **Ganztag:** Angebote stehen nach Wochentagen geordnet. Öffne ein Angebot, um Inhalt oder Tag
   zu ändern. Neue Angebote kannst du direkt beim gewünschten Tag hinzufügen. Die ausgewählte
   Jahresansicht bestimmt das Schuljahr des neuen Angebots.

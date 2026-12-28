@@ -14,7 +14,7 @@ Die redaktionellen Daten und Medien bleiben im GitHub-Repository. Benutzer, Pass
 
 Die Übersicht zeigt Hinweise mit einem direkten Link zum jeweiligen Eintrag. Die Prüfung läuft nach Berliner Datum und ändert keine Inhalte.
 
-- Ab 30 Tagen vor Ablauf erscheinen die Anmeldefristen für Schule und Kindergarten, das Bewerbungsende sowie hinterlegte Enddaten für Gebühren, Einlage, Mitgliedschaft und Beitragszuschuss. Der letzte Tag zählt noch zur Frist.
+- Ab 30 Tagen vor Ablauf erscheinen die Anmeldefristen für Schule und Kindergarten, das Bewerbungsende sowie hinterlegte Enddaten für Gebühren, Einlage, Mitgliedschaft und Ermäßigung. Der letzte Tag zählt noch zur Frist.
 - Beim Nachmittagsprogramm dient der Schuljahreswechsel Anfang August als Orientierung. Der Hinweis beginnt 30 Tage vor Ende Juli.
 - Eine Stelle ohne Bewerbungsende erscheint nach 90 Tagen zur Prüfung.
 - Bei Dokumenten zählt konservativ das Ende des im Stand genannten Jahres. Liegt es mehr als zwei Jahre zurück, erscheint eine Rückfrage. Ohne erkennbare Jahreszahl wird kein Datum angenommen.
@@ -61,9 +61,11 @@ Bei Essensangaben wird derzeit nur der Anbieter öffentlich verwendet. Die bishe
 
 Kontaktdaten und Anschrift werden einmal gepflegt und auf Kontakt-, Aufnahme-, Karriere- und Rechtstextseiten sowie im Footer verwendet. Telefonlinks und die vollständige Ortszeile entstehen automatisch.
 
-Aufnahmejahr und Anmeldeschluss werden für Schule und Kindergarten unabhängig gepflegt. Beim Kindergarten gilt die Schreibweise `2027/2028`, bei der Schule `2027/28`. Diese Jahresangaben werden nicht automatisch mit dem Ganztagsjahr gleichgesetzt.
+Aufnahmejahr und Anmeldeschluss werden für Schule und Kindergarten unabhängig gepflegt. Beim Kindergarten gilt die Schreibweise `2027/2028`, bei der Schule `2027/28`. Diese Jahresangaben werden nicht automatisch mit dem Ganztagsjahr gleichgesetzt. Bis einschließlich des letzten Tages verlinkt die Aufnahmeseite das Formular. Danach verweist sie bei Fragen auf Schulbüro oder Kindergarten. Unter **Downloads** bleiben die Unterlagen verfügbar.
 
-Gebühren, Zuschüsse, Einlage, Elternarbeit und Vereinsbeiträge bleiben redaktionell bearbeitbar. Bei Schulgeld, Kindergartenbeiträgen, Einlage und Mitgliedschaft lassen sich bestätigte Gültigkeitszeiträume eintragen. Die Vereinsbeiträge werden auf **Kosten** und **Vorstand & Verein** gleichzeitig aktualisiert. Der Kindergartenzuschuss hat ein eigenes Enddatum. Am Folgetag entfallen die reduzierten Beträge auf der Website. Die Zeitangabe für den anschließenden Hinweis wird aus dem Enddatum berechnet. Bei numerischen Eurobeträgen berechnet die Verwaltung den effektiven Kindergartenbeitrag aus Grundbeitrag und Zuschuss. Redaktionelle Sonderangaben bleiben möglich. Zeitbezogene Werte müssen durch aktuelle Verträge oder verbindliche Beschlüsse gedeckt sein.
+Bei Schulgeld, Kindergartenbeiträgen, Einlage und Mitgliedschaft lassen sich bestätigte Gültigkeitszeiträume eintragen. Die Vereinsbeiträge werden auf **Kosten** und **Vorstand & Verein** gleichzeitig aktualisiert. Zeitbezogene Werte müssen durch aktuelle Verträge oder verbindliche Beschlüsse gedeckt sein.
+
+Für den Kindergarten lassen sich Ermäßigung, Wohnort und Zeitraum unabhängig vom Grundbeitrag pflegen. Bei Eurobeträgen berechnet die Verwaltung die ermäßigten Beiträge automatisch. Redaktionelle Sonderangaben bleiben möglich. Vor dem Beginn erscheint der Hinweis, während der Laufzeit zusätzlich der reduzierte Betrag. Beides entfällt am Tag nach dem Enddatum. Ein optionaler Hinweis für die Zeit danach erhält automatisch das Anschlussdatum. Der Geschwisterrabatt steht separat in der Einleitung und wird nicht in die Tabelle eingerechnet. Bei Änderungen auch die verlinkten PDF-Unterlagen prüfen und bei Bedarf ersetzen.
 
 ### Spenden
 

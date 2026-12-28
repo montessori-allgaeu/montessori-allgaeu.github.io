@@ -1,22 +1,22 @@
 validFrom: "2026-09-01"
-intro: Die Beiträge richten sich nach der täglich gebuchten Betreuungszeit.
+intro: Der Grundbeitrag richtet sich nach der durchschnittlich gebuchten Betreuungszeit pro Tag. Der Geschwisterrabatt beträgt 15 %.
 rows:
   - label: 4 bis unter 5 Stunden
     amount: 190 €
-    effectiveAmount: 90 €
+    effectiveAmount: 140 €
   - label: 5 bis unter 6 Stunden
     amount: 202,50 €
-    effectiveAmount: 102,50 €
+    effectiveAmount: 152,50 €
   - label: 6 bis unter 7 Stunden
     amount: 215 €
-    effectiveAmount: 115 €
+    effectiveAmount: 165 €
   - label: 7 bis unter 8 Stunden
     amount: 227,50 €
-    effectiveAmount: 127,50 €
+    effectiveAmount: 177,50 €
   - label: 8 bis unter 9 Stunden
     amount: 240 €
-    effectiveAmount: 140 €
-subsidyAmount: 100 €
-subsidyUntil: "2026-12-31"
-subsidyNote: Der Zuschuss wird automatisch vom Monatsbeitrag abgezogen. Er gilt für berechtigte Kinder ab dem 1. September des Jahres, in dem sie drei Jahre alt werden, längstens bis zur Einschulung. Ein Antrag ist nicht nötig.
-subsidyAfterNote: Die bisherigen Mittel für den Beitragszuschuss fließen in den Qualitätsbonus für die Träger der Einrichtungen.
+    effectiveAmount: 190 €
+subsidyAmount: 50 €
+subsidyResidence: Oberstaufen
+subsidyFrom: "2027-01-01"
+subsidyUntil: "2027-08-31"

@@ -84,7 +84,7 @@ test("kindergarten fees reflow without horizontal scrolling or duplicate accessi
   const table = page.getByRole("table", { name: "Monatliche Kindergartenbeiträge" });
   const mobileFees = page.locator(".kindergarten-fees-mobile");
 
-  for (const width of [320, 390, 640, 1280]) {
+  for (const width of [320, 390, 640, 841, 850, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     if (width <= 640) {
       await expect(table).toHaveCount(0);
@@ -102,6 +102,8 @@ test("kindergarten fees reflow without horizontal scrolling or duplicate accessi
     } else {
       await expect(table).toBeVisible();
       await expect(mobileFees).toBeHidden();
+      const wrapper = page.locator("[data-subsidy-state]");
+      expect(await wrapper.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
     await expect(page.getByRole("main")).toHaveCSS("opacity", "1");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -134,6 +136,46 @@ test("both admissions show the correct submission address beside the deadline", 
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   }
 });
+
+for (const [path, deadline] of Object.entries(admissionDeadlines)) {
+  test(`${path} switches from submission to contact after the last day in Berlin`, async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date(deadline + "T21:30:00Z") });
+    await page.goto(`/kennenlernen/${path}/`);
+    const section = page.locator("#aufnahmefristen");
+    const download = section.getByRole("link", { name: /herunterladen/ });
+    await expect(download).toBeVisible();
+    await expect(download).toHaveAttribute("href", /^\/downloads\/.+\.pdf$/);
+    const open = section.getByRole("heading", { name: "Jetzt anmelden." });
+    const closed = section.getByRole("heading", { name: /Anmeldefrist ist abgelaufen/ });
+    await expect(open).toBeVisible();
+    await expect(closed).toHaveCount(0);
+    await expect(section.locator(".notice")).toContainText(
+      /(?:Absichtserklärung|Aufnahmebogen) bis zum .+ per E-Mail oder Post/,
+      { useInnerText: true },
+    );
+    if (path === "aufnahme-schule") {
+      const steps = await page.locator(".steps h3").allTextContents();
+      expect(steps.slice(0, 3)).toEqual(["Tag der offenen Tür", "Absichtserklärung", "Infoabend"]);
+    }
+
+    await page.clock.fastForward("02:00:00");
+    await expect(closed).toBeVisible();
+    await expect(open).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /herunterladen/ })).toHaveCount(0);
+    const message = await section.locator(".notice").innerText();
+    expect(message).toMatch(/endete am \d+\. .+ \d{4}\. Bei Fragen/);
+    expect(message).toContain(
+      path === "aufnahme-schule" ? "an das Schulbüro" : "an den Kindergarten",
+    );
+    expect(await section.innerText()).not.toContain("per E-Mail oder Post");
+    await expect(section.locator("[data-email-trigger]")).toBeVisible();
+    await page.reload();
+    await expect(closed).toBeVisible();
+    await expect(download).toHaveCount(0);
+  });
+}
 
 test("the public calendar switches audiences, shows registration deadlines and retires past events", async ({
   page,
@@ -186,6 +228,30 @@ test("the public calendar switches audiences, shows registration deadlines and r
   await expect(visible).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Neue Termine folgen." })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Termine für" })).toHaveCount(0);
+});
+
+test("local kindergarten rates appear on the first eligible day and keep the base prices", async ({
+  page,
+}) => {
+  const { subsidyFrom, subsidyResidence, rows } = kindergartenFeeData;
+  if (!subsidyFrom) return;
+  await page.clock.install({ time: new Date(addDays(subsidyFrom, -1) + "T12:00:00Z") });
+  await page.goto("/kennenlernen/kosten/");
+  const notice = page.locator(".kindergarten-subsidy");
+  await expect(notice).toBeVisible();
+  await expect(notice.locator("time").first()).toHaveAttribute("datetime", subsidyFrom);
+  if (subsidyResidence) await expect(notice).toContainText("Wohnsitz in " + subsidyResidence);
+  const rates = page.locator(
+    'tbody [data-subsidy="rate"]:visible, dd [data-subsidy="rate"]:visible',
+  );
+  await expect(rates).toHaveCount(0);
+  await page.clock.fastForward("12:00:00");
+  await expect(rates).toHaveCount(rows.length);
+  const list = page.locator(".kindergarten-fees-table:visible, .kindergarten-fees-mobile:visible");
+  for (const [index, row] of rows.entries()) {
+    await expect(rates.nth(index)).toContainText(row.effectiveAmount);
+    await expect(list.locator("strong").nth(index)).toHaveText(row.amount);
+  }
 });
 
 test("the subsidy expires without a new build, preserving base prices and membership fees", async ({

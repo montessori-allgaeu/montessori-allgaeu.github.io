@@ -12,7 +12,7 @@ const { recipient, email, address } = Astro.props;
 ---
 
 <div class="admission-address">
-  <p><strong>Ausgefüllte Unterlagen senden an:</strong></p>
+  <p><strong>{recipient}</strong></p>
   <EmailContact href={`mailto:${email}`} />
   <address>
     Montessori Allgäu – {recipient}<br />

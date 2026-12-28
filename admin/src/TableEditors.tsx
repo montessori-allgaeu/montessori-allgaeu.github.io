@@ -299,6 +299,8 @@ export function CostEditor(props: ContentEditorProps) {
     "validFrom",
     "validUntil",
     "subsidyAmount",
+    "subsidyResidence",
+    "subsidyFrom",
     "subsidyUntil",
     "subsidyNote",
     "subsidyAfterNote",

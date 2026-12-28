@@ -82,7 +82,7 @@ async function dragItem(page: Page, handle: Locator, item: Locator, target: Loca
 }
 
 for (const width of [1440, 390]) {
-  test(`Beitragstabelle berechnet Zuschuss und erhält Zeilen beim Umsortieren (${width}px)`, async ({
+  test(`Beitragstabelle berechnet Ermäßigung und erhält Zeilen beim Umsortieren (${width}px)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -94,12 +94,12 @@ for (const width of [1440, 390]) {
     await expect(
       table.getByRole("textbox", { name: "Grundbeitrag", exact: true }).first(),
     ).toBeFocused();
-    await page
-      .getByRole("textbox", { name: "Monatlicher Beitragszuschuss", exact: true })
-      .fill("120 €");
+    await page.getByRole("textbox", { name: "Monatliche Ermäßigung", exact: true }).fill("120 €");
     await page.getByLabel("Gültig ab", { exact: true }).fill("2027-01-01");
     await page.getByLabel("Gültig bis einschließlich", { exact: true }).fill("2027-12-31");
-    await page.getByLabel("Zuschuss bis einschließlich", { exact: true }).fill("2027-06-30");
+    await page.getByLabel("Wohnort für die Ermäßigung", { exact: true }).fill("Beispielort");
+    await page.getByLabel("Ermäßigung ab", { exact: true }).fill("2027-02-01");
+    await page.getByLabel("Ermäßigung bis einschließlich", { exact: true }).fill("2027-06-30");
     await page.getByRole("textbox", { name: "Grundbeitrag", exact: true }).first().fill("205 €");
     await expect(table.locator(".computed-value").first()).toContainText("85 €");
     await dragItem(
@@ -120,6 +120,8 @@ for (const width of [1440, 390]) {
     expect(data).toMatchObject({
       validFrom: "2027-01-01",
       validUntil: "2027-12-31",
+      subsidyResidence: "Beispielort",
+      subsidyFrom: "2027-02-01",
       subsidyUntil: "2027-06-30",
     });
     expect(data.rows).toEqual([
@@ -144,7 +146,7 @@ test("Nicht numerische Beiträge behalten die bearbeitbare Ersatzangabe; letzte 
     page.getByRole("button", { name: "Beiträge nach Buchungszeit: Eintrag 1 entfernen" }),
   ).toBeDisabled();
   await page
-    .getByRole("textbox", { name: "Effektiver Beitrag mit Zuschuss", exact: true })
+    .getByRole("textbox", { name: "Ermäßigter Beitrag", exact: true })
     .fill("individuell vereinbart");
   const data = await save(page, requests);
   expect(data.rows).toEqual([
@@ -211,24 +213,24 @@ for (const width of [1440, 390]) {
       .fill("8:00–16:30 Uhr; nur nach Vereinbarung");
     await page.getByRole("button", { name: "Schulbüro: Eintrag 2 ziehen" }).press("Alt+ArrowUp");
     await page
-      .getByRole("textbox", { name: "Verlängerte Betreuung 3, Ergänzung 2", exact: true })
+      .getByRole("textbox", { name: "Verlängerte Betreuung 2, Ergänzung 2", exact: true })
       .fill("mit Nachmittag bis 16:30 Uhr");
     const details = page
-      .getByRole("textbox", { name: "Verlängerte Betreuung 3, Ergänzung 1", exact: true })
+      .getByRole("textbox", { name: "Verlängerte Betreuung 2, Ergänzung 1", exact: true })
       .locator("..");
     await dragItem(
       page,
       page.getByRole("button", {
-        name: "Verlängerte Betreuung 3, Ergänzung 1 ziehen",
+        name: "Verlängerte Betreuung 2, Ergänzung 1 ziehen",
         exact: true,
       }),
       details,
       page
-        .getByRole("textbox", { name: "Verlängerte Betreuung 3, Ergänzung 2", exact: true })
+        .getByRole("textbox", { name: "Verlängerte Betreuung 2, Ergänzung 2", exact: true })
         .locator(".."),
     );
     await expect(
-      page.getByRole("textbox", { name: "Verlängerte Betreuung 3, Ergänzung 1", exact: true }),
+      page.getByRole("textbox", { name: "Verlängerte Betreuung 2, Ergänzung 1", exact: true }),
     ).toHaveValue("mit Nachmittag bis 16:30 Uhr");
     await page
       .getByRole("table", { name: "Schließzeiten bearbeiten" })
@@ -250,12 +252,7 @@ for (const width of [1440, 390]) {
     expect(data.kindergarten).toEqual([
       { days: "Montag, Mittwoch und Freitag", hours: "07:45 bis 13:00 Uhr", details: [] },
       {
-        days: "Dienstag",
-        hours: "07:45 bis 13:00 Uhr",
-        details: ["mit Mittagessen bis 14:00 Uhr"],
-      },
-      {
-        days: "Donnerstag",
+        days: "Dienstag und Donnerstag",
         hours: "07:45 bis 13:00 Uhr",
         details: ["mit Nachmittag bis 16:30 Uhr", "mit Mittagessen bis 14:00 Uhr"],
       },

@@ -75,7 +75,7 @@ Die Worker-Konfiguration allein bestätigt weder Custom-Domain-Bindungen noch Na
 
 Die Übersicht zeigt häufige Aktionen, **Zuletzt bearbeitet** und die vier nächsten sichtbaren Termine ab dem aktuellen Berliner Datum. Die letzten fünf unterschiedlichen Inhalte werden aus den letzten 50 gespeicherten Aufträgen des Teams ermittelt, einschließlich laufender und fehlgeschlagener Veröffentlichungen. Veröffentlichten Aufträgen bleiben dafür nur ihre Inhaltskennungen zugeordnet; historische Inhaltsfassungen und temporäre Medienvorschauen werden weiterhin nicht ausgeliefert. Ein Klick öffnet den aktuellen Inhalt oder bei Fehlern die gespeicherten Eingaben zur Korrektur.
 
-**Aktualität prüfen** wertet die bereits geladenen Inhalte im Browser aus. Die [Prüfzeiträume](inhalte-pflegen.md#aktualität-prüfen) orientieren sich am Kalendertag in Berlin. Der Browser aktualisiert auch geöffnete Seiten zum Tageswechsel. Ohne JavaScript entsprechen der öffentliche Kalender und die Darstellung des Zuschusses dem Stand beim letzten Build.
+**Aktualität prüfen** wertet die bereits geladenen Inhalte im Browser aus. Die [Prüfzeiträume](inhalte-pflegen.md#aktualität-prüfen) orientieren sich am Kalendertag in Berlin. Der Browser aktualisiert auch geöffnete Seiten zum Tageswechsel. Ohne JavaScript entsprechen der öffentliche Kalender, die Aufnahmefristen und die Ermäßigung dem Stand beim letzten Build.
 
 Neue Termine bieten unter **Ähnlichen Termin übernehmen** bis zu fünf passende vorhandene Vorlagen an. Bereits eingegebener Titeltext grenzt die Auswahl ein. Die Übernahme kopiert Titel, Kategorie, Zielgruppe, Uhrzeit, Ort und Beschreibung. Das gewählte neue Datum bleibt erhalten. Der Anmeldeschluss der Vorlage wird nicht kopiert. Beim Kopieren eines bestehenden Termins wird das Datum auf heute gesetzt und muss geprüft werden. Vergangene Daten erhalten einen Hinweis. Sortierpfeile in Inhaltslisten erscheinen erst nach **Reihenfolge ändern**; eine Verschiebung speichert weiterhin unmittelbar.
 
@@ -103,7 +103,7 @@ Die Worker-Zustandsmodelle besitzen Dispatch, Laufübernahme, Statusmeldungen un
 
 ### Umstellung auf Zielgruppen und Beitragszeiträume
 
-Der Worker liest für die Verwaltung den aktuellen Stand von `main`. Die Vorversion lehnt unbekannte YAML-Felder ab. Deshalb erfolgt die Einführung in zwei getrennten Veröffentlichungen.
+Der Worker liest für die Verwaltung den aktuellen Stand von `main`. Die Vorversion lehnt unbekannte YAML-Felder ab. Deshalb erfolgt die Einführung in zwei getrennten Veröffentlichungen. Dies gilt auch für den Beginn und den Wohnort der Ermäßigung (`subsidyFrom`, `subsidyResidence`) und den nun optionalen Hinweis (`subsidyNote`). Bei einer gemeinsamen Einführung beide vorbereitenden Modelländerungen vor den zugehörigen Inhalten ausliefern.
 
 1. Zuerst die vorbereitende Änderung am Inhaltsmodell und am Publisher mit den bisherigen Inhalten veröffentlichen. Die Versionsdateien beider Anwendungen und das Laden der Verwaltungsübersicht prüfen.
 2. Erst danach die neuen Felder in den Termin- und Beitragsdateien gemeinsam mit den zugehörigen Ansichten veröffentlichen. Zwischenzeitliche redaktionelle Änderungen vor der Übernahme abgleichen. Nach dem Deployment beide Versionen, Termine, Kosten und Verwaltung prüfen.

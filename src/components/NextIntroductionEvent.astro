@@ -6,12 +6,13 @@ import { isFamilyIntroductionEvent } from "@/data/introduction-events";
 
 interface Props {
   events: Event[];
+  compact?: boolean;
 }
 
-const { events } = Astro.props;
+const { events, compact } = Astro.props;
 ---
 
-<div class="next-event" data-next-introduction-event>
+<div class:list={["next-event", { "next-event--compact": compact }]} data-next-introduction-event>
   <div data-current-event></div>
   <div class="next-event__link">
     <TextLink href="/termine/" label="Termine ansehen" />
@@ -126,6 +127,15 @@ const { events } = Astro.props;
 
   .next-event__link :global(a) {
     min-height: 44px;
+  }
+
+  .next-event--compact {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+  }
+
+  .next-event--compact .next-event__link {
+    grid-column: 1;
   }
 
   @media (max-width: 840px) {

@@ -3,19 +3,13 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import PageIntro from "@/components/PageIntro.astro";
 import CTASection from "@/components/CTASection.astro";
 import TextLink from "@/components/TextLink.astro";
-import AdmissionAddress from "@/components/AdmissionAddress.astro";
-import { getWebsiteSettings, getLinkedDownload, getEvents } from "@/data/content";
+import AdmissionSection from "@/components/AdmissionSection.astro";
+import NextIntroductionEvent from "@/components/NextIntroductionEvent.astro";
+import { getEvents, getWebsiteSettings } from "@/data/content";
 import { getSeoLayoutProps, seoPages } from "@/data/seo";
 
-const { contact, schoolAdmission } = await getWebsiteSettings();
-const documentHref = await getLinkedDownload("absichtserklaerung-schule");
-const showAdmissionDateNote =
-  schoolAdmission.schoolYear === "2027/28" &&
-  schoolAdmission.applicationDeadline === "2026-11-30" &&
-  (await getEvents()).some(
-    (event) =>
-      event.date === "2026-12-10" && event.title === "Infoabend für interessierte Familien",
-  );
+const [settings, events] = await Promise.all([getWebsiteSettings(), getEvents()]);
+const infoEvenings = events.filter((event) => event.category === "Informationsabend");
 ---
 
 <BaseLayout {...getSeoLayoutProps(seoPages.aufnahmeSchule)}>
@@ -24,46 +18,12 @@ const showAdmissionDateNote =
     title="Aufnahme ist eine gemeinsame Entscheidung."
     intro="Bei jeder Aufnahme schauen wir auf das einzelne Kind, die Familie und die Klassengemeinschaft. Entscheidend ist, ob das Kind und unsere Montessori-Pädagogik gut zueinander passen."
   >
-    <TextLink href={documentHref} label="Absichtserklärung herunterladen" />
+    <TextLink href="#aufnahmefristen" label="Anmeldefrist und Kontakt" />
   </PageIntro>
 
-  <section class="section">
-    <div class="container grid-2">
-      <div>
-        <p class="eyebrow">Schuljahr {schoolAdmission.schoolYear}</p>
-        <h2>Jetzt anmelden.</h2>
-        <div class="notice" id="aufnahmefristen">
-          <p>
-            Für die Einschulung im Schuljahr {schoolAdmission.schoolYear} könnt ihr die ausgefüllte Absichtserklärung
-            bis zum <time datetime={schoolAdmission.applicationDeadline}
-              >{schoolAdmission.applicationDeadlineLabel}</time
-            > per E-Mail oder Post an das Schulbüro senden.
-          </p>
-          {
-            showAdmissionDateNote && (
-              <p>
-                Der verbindliche <a href="/termine/">Infoabend</a> am{" "}
-                <time datetime="2026-12-10">10. Dezember 2026</time> findet nach dieser Frist statt.
-                Wenn ihr Fragen zum Ablauf habt, meldet euch bitte vor Ablauf der Frist beim
-                Schulbüro.
-              </p>
-            )
-          }
-        </div>
-        <AdmissionAddress recipient="Schulbüro" email={contact.email} address={contact.address} />
-      </div>
-      <div>
-        <p class="lead">
-          Infoabende, Tage der offenen Tür und weitere Möglichkeiten, die Monte persönlich
-          kennenzulernen, veröffentlichen wir auf unserer Terminseite.
-        </p>
-        <div class="button-row">
-          <a class="button" href={documentHref}>Absichtserklärung herunterladen</a>
-          <a class="button button--outline" href="/termine/">Termine ansehen</a>
-        </div>
-      </div>
-    </div>
-  </section>
+  <AdmissionSection area="Schule" {settings}>
+    <NextIntroductionEvent events={infoEvenings} compact />
+  </AdmissionSection>
 
   <section class="section section--light">
     <div class="container">
@@ -74,27 +34,29 @@ const showAdmissionDateNote =
       <ol class="steps">
         <li class="step">
           <div>
-            <h3>Tag der offenen Tür und Infoabend</h3><p>
-              Ihr lernt Montessori-Arbeit, Schulalltag, Abschlusswege, Elternrolle und unseren
-              Aufnahmeprozess kennen. Zum Tag der offenen Tür sind alle ohne Anmeldung willkommen.
-              Der Infoabend ist verbindlicher Teil des Wegs.
-              {
-                showAdmissionDateNote && (
-                  <>
-                    {" "}
-                    Für das Schuljahr 2027/28 findet er nach der{" "}
-                    <a href="#aufnahmefristen">Frist für die Absichtserklärung</a> statt.
-                  </>
-                )
-              }
+            <h3>Tag der offenen Tür</h3>
+            <p>
+              Ihr erlebt unseren Schulalltag und lernt die Montessori-Arbeit kennen. Alle sind ohne
+              Anmeldung willkommen.
             </p>
             <TextLink href="/termine/" label="Aktuelle Termine ansehen" />
           </div>
         </li>
         <li class="step">
           <div>
-            <h3>Absichtserklärung</h3><p>
-              Innerhalb der veröffentlichten Frist reicht ihr eure Unterlagen im Schulbüro ein.
+            <h3>Absichtserklärung</h3>
+            <p>
+              Für die Einschulung in die erste Klasse braucht das Schulbüro eure Absichtserklärung
+              innerhalb der <a href="#aufnahmefristen">Anmeldefrist</a>.
+            </p>
+          </div>
+        </li>
+        <li class="step">
+          <div>
+            <h3>Infoabend</h3>
+            <p>
+              Beim verbindlichen Infoabend sprechen wir über die möglichen Schulabschlüsse, die
+              Rolle der Eltern und die nächsten Schritte der Aufnahme.
             </p>
           </div>
         </li>

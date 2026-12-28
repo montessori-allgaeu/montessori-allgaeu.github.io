@@ -4,17 +4,23 @@ import PageIntro from "@/components/PageIntro.astro";
 import CTASection from "@/components/CTASection.astro";
 import TextLink from "@/components/TextLink.astro";
 import FeeValidity from "@/components/FeeValidity.astro";
-import { addDays, today } from "@/data/calendar";
+import { addDays, periodStatus, today } from "@/data/calendar";
 import { formatGermanLongDate } from "@/data/content-utils";
 import { getWebsiteSettings, getLinkedDownload } from "@/data/content";
 import { getSeoLayoutProps, seoPages } from "@/data/seo";
 
 const { costs } = await getWebsiteSettings();
-const { subsidyUntil, subsidyAfterNote } = costs.kindergartenFees;
-const subsidyLabel = subsidyUntil
-  ? `Mit Zuschuss bis ${subsidyUntil.split("-").reverse().join(".")}`
-  : "Mit Zuschuss";
-const subsidyExpired = subsidyUntil && subsidyUntil < today();
+const { kindergartenFees } = costs;
+const {
+  subsidyFrom,
+  subsidyUntil,
+  subsidyResidence,
+  subsidyAmount,
+  subsidyNote,
+  subsidyAfterNote,
+} = kindergartenFees;
+const sameYear = subsidyFrom?.slice(0, 4) === subsidyUntil?.slice(0, 4);
+const subsidyLabel = subsidyResidence ? `Wohnsitz in ${subsidyResidence}` : "Ermäßigter Beitrag";
 const documentHref = await getLinkedDownload("beitrittserklaerung-verein");
 ---
 
@@ -59,47 +65,66 @@ const documentHref = await getLinkedDownload("beitrittserklaerung-verein");
         <div>
           <p class="eyebrow">Kindergarten</p>
           <h2>Monatlicher Elternbeitrag</h2>
-          <p>{costs.kindergartenFees.intro}</p>
-          <FeeValidity {...costs.kindergartenFees} />
+          <p>{kindergartenFees.intro}</p>
+          <FeeValidity {...kindergartenFees} />
         </div>
         <div
           class="table-wrap"
+          data-subsidy-from={subsidyFrom}
           data-subsidy-until={subsidyUntil}
-          data-subsidy-expired={subsidyExpired || undefined}
+          data-subsidy-state={periodStatus(today(), subsidyFrom, subsidyUntil)}
         >
           <div class="kindergarten-subsidy" data-subsidy>
-            <div>
-              <p class="eyebrow">Beitragszuschuss Bayern</p>
-              <p class="kindergarten-subsidy__amount">−{costs.kindergartenFees.subsidyAmount}</p>
-            </div>
             <p>
               {
-                subsidyUntil && (
-                  <strong>Gültig bis einschließlich {formatGermanLongDate(subsidyUntil)}. </strong>
+                subsidyResidence && (
+                  <>
+                    Für Kinder mit <strong>Wohnsitz in {subsidyResidence}</strong>{" "}
+                  </>
                 )
               }
-              {costs.kindergartenFees.subsidyNote}
+              {subsidyResidence ? "reduzieren wir" : "Wir reduzieren"} den monatlichen Beitrag{" "}
+              <strong>
+                {
+                  subsidyFrom && (
+                    <>
+                      {subsidyUntil ? "vom" : "ab dem"}{" "}
+                      <time datetime={subsidyFrom}>
+                        {formatGermanLongDate(subsidyFrom, !sameYear)}
+                      </time>{" "}
+                    </>
+                  )
+                }
+                {
+                  subsidyUntil && (
+                    <>
+                      bis einschließlich{" "}
+                      <time datetime={subsidyUntil}>{formatGermanLongDate(subsidyUntil)}</time>{" "}
+                    </>
+                  )
+                }
+                um {subsidyAmount.replace(/\s*€$/, " Euro")}</strong
+              >.
             </p>
+            {subsidyNote && <p>{subsidyNote}</p>}
           </div>
           <table class="kindergarten-fees-table" aria-label="Monatliche Kindergartenbeiträge">
             <thead>
               <tr>
                 <th scope="col">Buchungszeit</th>
                 <th scope="col">Grundbeitrag</th>
-                <th scope="col" data-subsidy>{subsidyLabel}</th>
+                <th scope="col" data-subsidy="rate">{subsidyLabel}</th>
               </tr>
             </thead>
             <tbody>
               {
-                costs.kindergartenFees.rows.map((row) => (
+                kindergartenFees.rows.map((row) => (
                   <tr>
-                    <>
-                      <td>{row.label}</td>
-                      <td>{row.amount}</td>
-                      <td data-subsidy>
-                        <strong>{row.effectiveAmount}</strong>
-                      </td>
-                    </>
+                    <td>{row.label}</td>
+                    <td>
+                      <strong>{row.amount}</strong>
+                    </td>
+                    <td data-subsidy="rate">{row.effectiveAmount}</td>
                   </tr>
                 ))
               }
@@ -107,34 +132,29 @@ const documentHref = await getLinkedDownload("beitrittserklaerung-verein");
           </table>
           <dl class="kindergarten-fees-mobile" aria-label="Monatliche Kindergartenbeiträge">
             {
-              costs.kindergartenFees.rows.map((row) => (
+              kindergartenFees.rows.map((row) => (
                 <div>
                   <dt>{row.label}</dt>
                   <dd>
-                    <span>Grundbeitrag: {row.amount} monatlich</span>
-                    <span data-subsidy>
-                      {subsidyLabel}: <strong>{row.effectiveAmount}</strong> monatlich
+                    <span>
+                      Grundbeitrag: <strong>{row.amount}</strong>
+                    </span>
+                    <span data-subsidy="rate">
+                      {subsidyLabel}: {row.effectiveAmount}
                     </span>
                   </dd>
                 </div>
               ))
             }
           </dl>
-          <p class="small muted">
-            {
-              subsidyUntil && subsidyAfterNote && (
-                <>
-                  Ab {formatGermanLongDate(addDays(subsidyUntil, 1))} gilt der Grundbeitrag ohne
-                  Zuschuss. {subsidyAfterNote}{" "}
-                </>
-              )
-            }
-            <a
-              href="https://www.stmas.bayern.de/themen/kindertagesbetreuung/finanzierung/beitragszuschuss.php"
-            >
-              Aktuelle Informationen zum Beitragszuschuss beim Freistaat Bayern
-            </a>
-          </p>
+          {
+            subsidyUntil && subsidyAfterNote && (
+              <p class="small muted">
+                Ab {formatGermanLongDate(addDays(subsidyUntil, 1))} gilt der Grundbeitrag.{" "}
+                {subsidyAfterNote}
+              </p>
+            )
+          }
         </div>
       </div>
 
@@ -225,18 +245,34 @@ const documentHref = await getLinkedDownload("beitrittserklaerung-verein");
 </BaseLayout>
 
 <script>
+  import { periodStatus } from "@/data/calendar";
   import { watchCalendar } from "@/data/watch-calendar";
 
-  const fees = document.querySelector<HTMLElement>("[data-subsidy-until]");
+  const fees = document.querySelector<HTMLElement>("[data-subsidy-state]");
   if (fees)
     watchCalendar((day) => {
-      fees.toggleAttribute("data-subsidy-expired", fees.dataset.subsidyUntil! < day);
+      const { subsidyFrom, subsidyUntil } = fees.dataset;
+      fees.dataset.subsidyState = periodStatus(day, subsidyFrom, subsidyUntil);
     });
 </script>
 
 <style>
-  [data-subsidy-expired] [data-subsidy] {
+  [data-subsidy-state="expired"] [data-subsidy],
+  [data-subsidy-state="upcoming"] [data-subsidy="rate"] {
     display: none;
+  }
+
+  [data-subsidy-state="active"] .kindergarten-fees-table :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+
+  [data-subsidy-state="active"] .kindergarten-fees-table th:first-child {
+    width: 37%;
+  }
+
+  .kindergarten-fees-table th[data-subsidy] {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
   .kindergarten-fees-mobile {
@@ -276,22 +312,12 @@ const documentHref = await getLinkedDownload("beitrittserklaerung-verein");
   }
 
   .kindergarten-subsidy {
-    display: grid;
     padding: 1.4rem 1rem;
     background: color-mix(in srgb, var(--color-sun) 18%, var(--color-surface));
-    gap: 1rem;
-    grid-template-columns: minmax(9rem, 0.65fr) minmax(0, 1.35fr);
   }
 
-  .kindergarten-subsidy p {
+  .kindergarten-subsidy p:last-child {
     margin-bottom: 0;
-  }
-
-  .kindergarten-subsidy__amount {
-    color: var(--color-ink);
-    font-family: var(--display);
-    font-size: clamp(2rem, 4vw, 3rem);
-    line-height: 1;
   }
 
   @media (max-width: 640px) {
@@ -301,10 +327,6 @@ const documentHref = await getLinkedDownload("beitrittserklaerung-verein");
 
     .kindergarten-fees-mobile {
       display: block;
-    }
-
-    .kindergarten-subsidy {
-      grid-template-columns: 1fr;
     }
   }
 </style>

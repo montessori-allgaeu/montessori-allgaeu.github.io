@@ -3,12 +3,12 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import PageIntro from "@/components/PageIntro.astro";
 import CTASection from "@/components/CTASection.astro";
 import TextLink from "@/components/TextLink.astro";
-import AdmissionAddress from "@/components/AdmissionAddress.astro";
-import { getWebsiteSettings, getLinkedDownload } from "@/data/content";
+import AdmissionSection from "@/components/AdmissionSection.astro";
+import { getWebsiteSettings } from "@/data/content";
 import { getSeoLayoutProps, seoPages } from "@/data/seo";
 
-const { contact, kindergartenAdmission } = await getWebsiteSettings();
-const documentHref = await getLinkedDownload("anmeldeantrag-kindergarten");
+const settings = await getWebsiteSettings();
+const { contact, kindergartenAdmission } = settings;
 ---
 
 <BaseLayout {...getSeoLayoutProps(seoPages.aufnahmeKindergarten)}>
@@ -17,40 +17,10 @@ const documentHref = await getLinkedDownload("anmeldeantrag-kindergarten");
     title="Ankommen beginnt mit Kennenlernen."
     intro="Wir vergeben nur wenige neue Plätze pro Jahr. Entscheidend ist nicht, wer sich am besten präsentiert, sondern ob unsere Pädagogik, das Kind und die Familie gut zusammenpassen."
   >
-    <TextLink href={documentHref} label="Aufnahmebogen herunterladen" />
+    <TextLink href="#aufnahmefristen" label="Anmeldefrist und Kontakt" />
   </PageIntro>
 
-  <section class="section">
-    <div class="container grid-2">
-      <div>
-        <p class="eyebrow">Kindergartenjahr {kindergartenAdmission.schoolYear}</p>
-        <h2>Jetzt anmelden.</h2>
-        <div class="notice">
-          <p>
-            Für das Kindergartenjahr {kindergartenAdmission.schoolYear} könnt ihr den ausgefüllten Aufnahmebogen
-            bis zum <time datetime={kindergartenAdmission.applicationDeadline}
-              >{kindergartenAdmission.applicationDeadlineLabel}</time
-            > per E-Mail oder Post an den Kindergarten senden.
-          </p>
-        </div>
-        <AdmissionAddress
-          recipient="Kindergarten"
-          email={contact.kindergartenEmail}
-          address={contact.address}
-        />
-      </div>
-      <div>
-        <p class="lead">
-          Infoabende, Tage der offenen Tür und weitere Möglichkeiten, die Monte persönlich
-          kennenzulernen, veröffentlichen wir auf unserer Terminseite.
-        </p>
-        <div class="button-row">
-          <a class="button" href={documentHref}>Aufnahmebogen herunterladen</a>
-          <a class="button button--outline" href="/termine/">Termine ansehen</a>
-        </div>
-      </div>
-    </div>
-  </section>
+  <AdmissionSection area="Kindergarten" {settings} />
 
   <section class="section section--light">
     <div class="container">
@@ -73,10 +43,11 @@ const documentHref = await getLinkedDownload("anmeldeantrag-kindergarten");
         <li class="step">
           <div>
             <h3>Aufnahmebogen einreichen</h3><p>
-              Sendet den ausgefüllten Bogen bis zum <time
-                datetime={kindergartenAdmission.applicationDeadline}
+              <a href="#aufnahmefristen">Anmeldeschluss</a> für das Kindergartenjahr{" "}
+              {kindergartenAdmission.schoolYear} ·{" "}
+              <time datetime={kindergartenAdmission.applicationDeadline}
                 >{kindergartenAdmission.applicationDeadlineLabel}</time
-              > per E-Mail oder Post an den Kindergarten.
+              >.
             </p>
           </div>
         </li>
