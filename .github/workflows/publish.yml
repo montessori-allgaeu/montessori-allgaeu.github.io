@@ -42,6 +42,7 @@ jobs:
       base: ${{ steps.candidate.outputs.base }}
       release: ${{ steps.candidate.outputs.release }}
       date: ${{ steps.candidate.outputs.date }}
+      artifact: ${{ steps.package.outputs.artifact }}
     steps:
       - name: Read current main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,17 +63,13 @@ jobs:
         run: node_modules/.bin/tsx scripts/publish.ts candidate
       - name: Select checks against the live release
         id: checks
-        run: npm run check:scope
-      - uses: ./.github/actions/image-cache
-      - if: steps.checks.outputs.scope == 'full'
-        run: npx playwright install --with-deps chromium
-      - name: Check the candidate without publishing pending content
+        run: npm run check:scope >/dev/null 2>&1
+      - uses: ./.github/actions/build-release
+        id: package
         env:
-          CHECK_SCOPE: ${{ steps.checks.outputs.scope }}
-        run: |
-          if [ "$CHECK_SCOPE" = content ]; then npm run test:content; else npm run test:ci; fi
-      - name: Remove unused image cache entries
-        run: node scripts/prune-image-cache.mjs
+          MONTE_RELEASE_COMMIT: ${{ steps.candidate.outputs.release }}
+        with:
+          scope: ${{ steps.checks.outputs.scope }}
       - name: Report failed validation
         if: failure() || cancelled()
         run: node_modules/.bin/tsx scripts/publish.ts failure
@@ -117,13 +114,15 @@ jobs:
         run: node_modules/.bin/tsx scripts/publish.ts failure
 
   build:
-    needs: [validate-change, commit-change]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.change_id == '' || needs.commit-change.result == 'success') }}
+    if: github.ref == 'refs/heads/main' && inputs.change_id == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      statuses: read
     outputs:
       release: ${{ steps.release.outputs.sha }}
-      artifact: ${{ steps.artifact.outputs.artifact-id }}
+      artifact: ${{ steps.package.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -132,13 +131,7 @@ jobs:
           persist-credentials: false
       - name: Record the checked-out release
         id: release
-        env:
-          MONTE_CHANGE_ID: ${{ inputs.change_id }}
-          VALIDATED_RELEASE: ${{ needs.validate-change.outputs.release }}
-        run: |
-          release=$(git rev-parse HEAD)
-          if [ -n "$MONTE_CHANGE_ID" ]; then test "$release" = "$VALIDATED_RELEASE"; fi
-          echo "sha=$release" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "^22.23.4"
@@ -146,46 +139,20 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Select checks against the live release
-        if: inputs.change_id == ''
         id: checks
-        run: npm run check:scope
-      - uses: ./.github/actions/image-cache
-      - if: inputs.change_id == '' && steps.checks.outputs.scope == 'full'
-        run: npx playwright install --with-deps chromium
-      - name: Check and build a Git release
-        if: inputs.change_id == ''
         env:
-          CHECK_SCOPE: ${{ steps.checks.outputs.scope }}
-        run: |
-          if [ "$CHECK_SCOPE" = content ]; then npm run test:content; else npm run test:ci; fi
-      - name: Build the verified content commit
-        if: inputs.change_id != ''
-        run: npm run build && npm run build:admin && npm run check:email-exposure
-      - name: Remove unused image cache entries
-        run: node scripts/prune-image-cache.mjs
-      - name: Stamp the release and check Cloudflare Free asset limits
-        run: |
-          node_modules/.bin/tsx scripts/publish.ts stamp
-          node scripts/check-static-assets.mjs
-      - name: Bundle the administration Worker without publishing
-        run: |
-          node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config wrangler.admin.jsonc --outdir "$RUNNER_TEMP/monte-worker"
-          mkdir -p "$RUNNER_TEMP/monte-release/worker"
-          cp "$RUNNER_TEMP/monte-worker/index.js" "$RUNNER_TEMP/monte-release/worker/index.js"
-          mv dist dist-admin "$RUNNER_TEMP/monte-release/"
-      - name: Upload the release files
-        id: artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          MONTE_STATUS_TOKEN: ${{ github.token }}
+        run: npm run check:scope
+      - uses: ./.github/actions/build-release
+        id: package
+        env:
+          MONTE_CHANGE_ID: ""
         with:
-          name: monte-release-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/monte-release/
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 1
+          scope: ${{ steps.checks.outputs.scope }}
 
   deploy:
     needs: [validate-change, commit-change, build]
-    if: ${{ always() && (needs.build.result == 'success' || (inputs.change_id != '' && needs.commit-change.result == 'success')) }}
+    if: ${{ !cancelled() && ((inputs.change_id == '' && needs.build.result == 'success') || (inputs.change_id != '' && needs.validate-change.result == 'success' && needs.commit-change.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -195,6 +162,8 @@ jobs:
       MONTE_CHANGE_ID: ${{ inputs.change_id }}
       MONTE_PUBLISH_ATTEMPT: ${{ inputs.attempt }}
       MONTE_COMMITTED_CHANGE: ${{ needs.commit-change.outputs.commit }}
+      MONTE_RELEASE_COMMIT: ${{ needs.validate-change.outputs.release || needs.build.outputs.release }}
+      BUILT_ARTIFACT: ${{ needs.validate-change.outputs.artifact || needs.build.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -206,48 +175,50 @@ jobs:
           check-latest: true
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - name: Require the artifact ID from the build
-        if: needs.build.result == 'success'
-        env:
-          BUILT_ARTIFACT: ${{ needs.build.outputs.artifact }}
-        run: '[[ "$BUILT_ARTIFACT" =~ ^[1-9][0-9]*$ ]]'
+      - name: Require the exact commit and artifact from this run
+        run: |
+          [[ "$BUILT_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
+          test "$(git rev-parse HEAD)" = "$MONTE_RELEASE_COMMIT"
+          node_modules/.bin/tsx scripts/publish.ts check-head
       - name: Download this run's release files
-        if: needs.build.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.build.outputs.artifact }}
-          path: ${{ runner.temp }}/monte-release
-      - name: Check the release files, current main and administration attempt
-        if: needs.build.result == 'success'
-        env:
-          BUILT_RELEASE: ${{ needs.build.outputs.release }}
+          artifact-ids: ${{ env.BUILT_ARTIFACT }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/monte-download
+      - name: Open only the committed administration package
+        if: inputs.change_id != ''
         run: |
-          test "$(git rev-parse HEAD)" = "$BUILT_RELEASE"
+          mv "$RUNNER_TEMP/monte-download/monte-release.tar.jwe" "$RUNNER_TEMP/"
+          node_modules/.bin/tsx scripts/publish.ts open
+          mkdir "$RUNNER_TEMP/monte-download/release"
+          tar -xf "$RUNNER_TEMP/monte-release.tar" -C "$RUNNER_TEMP/monte-download/release"
+      - name: Check release files, current main and administration attempt
+        run: |
+          mv "$RUNNER_TEMP/monte-download/release" "$RUNNER_TEMP/monte-release"
           mv "$RUNNER_TEMP/monte-release/dist" "$RUNNER_TEMP/monte-release/dist-admin" .
           for directory in dist dist-admin; do
-            printf '{"commit":"%s"}\n' "$BUILT_RELEASE" | cmp - "$directory/version.json"
+            printf '{"commit":"%s"}\n' "$MONTE_RELEASE_COMMIT" | cmp - "$directory/version.json"
           done
           test -s "$RUNNER_TEMP/monte-release/worker/index.js"
           node scripts/check-static-assets.mjs
           node_modules/.bin/tsx scripts/publish.ts check-head
       - name: Deploy public assets
-        if: ${{ !cancelled() && success() && needs.build.result == 'success' }}
+        if: ${{ !cancelled() && success() }}
         run: node node_modules/wrangler/bin/wrangler.js deploy --config wrangler.site.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       - name: Recheck main and administration attempt before deployment
-        if: needs.build.result == 'success'
         run: node_modules/.bin/tsx scripts/publish.ts check-head
       - name: Deploy the bundled administration Worker and assets
-        if: ${{ !cancelled() && success() && needs.build.result == 'success' }}
+        if: ${{ !cancelled() && success() }}
         run: node node_modules/wrangler/bin/wrangler.js deploy "$RUNNER_TEMP/monte-release/worker/index.js" --no-bundle --config wrangler.admin.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       - name: Verify live versions and acknowledge publication
-        if: needs.build.result == 'success'
         run: node_modules/.bin/tsx scripts/publish.ts verify
       - name: Report failed publication
-        if: ${{ (failure() || cancelled() || needs.build.result != 'success') && inputs.change_id != '' }}
+        if: ${{ (failure() || cancelled()) && inputs.change_id != '' }}
         run: node_modules/.bin/tsx scripts/publish.ts failure

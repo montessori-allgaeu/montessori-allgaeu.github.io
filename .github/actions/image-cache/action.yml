@@ -1,11 +1,26 @@
 name: Astro image cache
-description: Reuse only processed images, without restoring content or build output
+description: Reuse processed images only, with the live site as fallback
 runs:
   using: composite
   steps:
+    - id: images
+      shell: bash
+      run: |
+        renderer=$(node scripts/image-cache.mjs key)
+        echo "prefix=$RUNNER_OS-astro-v2-$renderer-" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: github.event.inputs.change_id == ''
       with:
         path: node_modules/.astro/assets
-        key: ${{ runner.os }}-astro-images-v1-${{ hashFiles('package-lock.json', 'astro.config.mjs') }}-${{ hashFiles('src/**') }}
-        restore-keys: |
-          ${{ runner.os }}-astro-images-v1-${{ hashFiles('package-lock.json', 'astro.config.mjs') }}-
+        key: ${{ steps.images.outputs.prefix }}${{ hashFiles('src/assets/images/**', 'src/**/*.astro') }}
+        restore-keys: ${{ steps.images.outputs.prefix }}
+    # Pending administration images must never be saved to a shared cache.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: github.event.inputs.change_id != ''
+      with:
+        path: node_modules/.astro/assets
+        key: ${{ steps.images.outputs.prefix }}published
+        restore-keys: ${{ steps.images.outputs.prefix }}
+    - if: ${{ !hashFiles('node_modules/.astro/assets/**') }}
+      shell: bash
+      run: node scripts/image-cache.mjs seed

@@ -19,7 +19,7 @@ import {
 import type { Auth, Session } from "./auth";
 import type { Env } from "./env";
 import { GitHub, verifyRunner } from "./github";
-import { boundedBody, hash, HttpError, json, requireCondition } from "./http";
+import { boundedBody, hash, HttpError, json, randomToken, requireCondition } from "./http";
 import {
   MAX_UPLOAD_BYTES,
   mediaKinds,
@@ -55,6 +55,7 @@ type OperationData = Omit<Change, "status" | "error" | "commit" | "runUrl" | "sa
     dispatchUserId: string;
     fingerprint: string;
     bankChange: boolean;
+    artifactKey?: string;
   };
 type Operation = OperationData & { publication: Publication };
 type StoredOperation = OperationData & StoredPublication;
@@ -129,6 +130,7 @@ export class Publishing {
     this.store.put(`upload:${upload.id}`, encodeUpload(upload));
   }
   private write(operation: Operation) {
+    if (!publicationActive(operation.publication)) delete operation.artifactKey;
     operation.updatedAt = new Date().toISOString();
     const { publication, ...data } = operation;
     this.store.put(`change:${operation.id}`, {
@@ -584,6 +586,9 @@ export class Publishing {
         "publish_owner",
         "Der Zugang für diese Änderung ist nicht mehr berechtigt.",
       );
+      // Only this authenticated run can exchange the private candidate between
+      // jobs. A retry gets a new key even when the commit is already recorded.
+      operation.artifactKey = randomToken();
       operation.publication = transitionPublication(operation.publication, {
         type: "claim",
         ...identity,
@@ -608,13 +613,17 @@ export class Publishing {
         const { path, sha256, size, contentType, baseVersion, replacement } = upload;
         return { id, path, sha256, size, contentType, baseVersion, replacement };
       });
-      return json({
-        id: operation.id,
-        requestId: operation.requestId,
-        mutations: operation.mutations,
-        uploads,
-        commit: operation.publication.commit,
-      });
+      return json(
+        {
+          id: operation.id,
+          requestId: operation.requestId,
+          mutations: operation.mutations,
+          uploads,
+          commit: operation.publication.commit,
+        },
+        200,
+        operation.artifactKey ? { "x-monte-artifact-key": operation.artifactKey } : {},
+      );
     }
     if (request.method === "GET" && match[3]) {
       requireCondition(

@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:ci": "npm run format:check && npm run lint && npm run check && npm run check:admin && npm run test && npm run test:worker && npm run build && npm run test:admin && node scripts/check-static-assets.mjs && npm run check:email-exposure && npm run test:dev",
+    "test:ci": "node --import tsx scripts/checks.ts full",
     "test:e2e": "playwright test",
     "test:all": "npm run test:ci && PLAYWRIGHT_STATIC=1 npm run test:e2e",
     "screenshot:mobile": "playwright screenshot --browser chromium --viewport-size \"390,844\"",
@@ -23,8 +23,13 @@
     "check:admin": "tsc -p admin/tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit",
     "test:worker": "vitest run --config vitest.worker.config.ts",
     "test:admin": "npm run build:admin && playwright test --config admin/playwright.config.ts",
-    "test:content": "npm run format:check && npm run lint && npm run check && npm run check:admin && npm run test && npm run build && npm run build:admin && node scripts/check-static-assets.mjs && npm run check:email-exposure",
-    "check:scope": "tsx scripts/check-scope.ts"
+    "test:content": "node --import tsx scripts/checks.ts content",
+    "check:scope": "tsx scripts/check-scope.ts",
+    "test:website": "node --import tsx scripts/checks.ts website",
+    "test:changed": "node --import tsx scripts/checks.ts changed",
+    "test:push": "node --import tsx scripts/checks.ts push",
+    "push:checked": "node --import tsx scripts/checked-push.ts",
+    "build:release": "node --import tsx scripts/checks.ts release"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.3",

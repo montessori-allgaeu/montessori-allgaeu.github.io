@@ -5,6 +5,9 @@ import { pathToFileURL } from "node:url";
 import { parse } from "@astrojs/compiler";
 import type { Node } from "@astrojs/compiler/types";
 import ts from "typescript";
+import { confirmedPush } from "./local-checks";
+
+export type Scope = "content" | "website" | "full";
 
 const rasterImage = /\.(?:jpe?g|png|webp|avif)$/i;
 const imagePath = (path: string) => path.startsWith("src/assets/images/") && rasterImage.test(path);
@@ -83,7 +86,7 @@ export async function isContentChange(filename: string, before?: string, after?:
     filename === "README.md"
   )
     return true;
-  // New/deleted pages and changes to executable content or structure always take the full path.
+  // New pages, structure and executable content are outside the editorial scope.
   if (!/^src\/pages\/.+\.astro$/.test(filename) || before === undefined || after === undefined)
     return false;
   return (await pageSignature(before, filename)) === (await pageSignature(after, filename));
@@ -93,14 +96,17 @@ export async function checkScope(
   root: string,
   base: string,
   head = "HEAD",
-): Promise<"content" | "full"> {
+  stagedTree?: string,
+): Promise<Scope> {
   const git = (args: string[]) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   // A missing or divergent baseline must never suppress code checks.
   git(["merge-base", "--is-ancestor", base, head]);
-  const paths = git(["diff", "--no-renames", "--name-only", "-z", base, head])
+  const target = stagedTree ?? head;
+  const paths = git(["diff", "--no-renames", "--name-only", "-z", base, target])
     .split("\0")
     .filter(Boolean);
+  let scope: Scope = "content";
   for (const filename of paths) {
     const read = (ref: string) =>
       git(["ls-tree", ref, "--", filename]) ? git(["show", `${ref}:${filename}`]) : undefined;
@@ -108,22 +114,28 @@ export async function checkScope(
       !(await isContentChange(
         filename,
         filename.endsWith(".astro") ? read(base) : undefined,
-        filename.endsWith(".astro") ? read(head) : undefined,
+        filename.endsWith(".astro") ? read(target) : undefined,
       ))
-    )
-      return "full";
+    ) {
+      if (
+        filename !== "src/styles/global.css" &&
+        !/^src\/(?:pages|components|layouts)\/.+\.astro$/.test(filename)
+      )
+        return "full";
+      scope = "website";
+    }
     // Symlinks and executable files are not content, even in an allowed directory.
-    for (const ref of [base, head]) {
+    for (const ref of [base, target]) {
       const mode = git(["ls-tree", ref, "--", filename]).split(" ")[0];
       if (mode && mode !== "100644") return "full";
     }
   }
-  return "content";
+  return scope;
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  let scope: "content" | "full" = "full";
+  let scope: Scope | "release" = "full";
   try {
     if (execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim())
       throw new Error("Working tree is not clean");
@@ -139,10 +151,13 @@ async function main() {
         throw new Error("Invalid live commit");
       base = version.commit;
     }
-    scope = await checkScope(process.cwd(), base, args[1] ?? "HEAD");
+    const head = args[1] ?? "HEAD";
+    const selected = await checkScope(process.cwd(), base, head);
+    const sha = execFileSync("git", ["rev-parse", head], { encoding: "utf8" }).trim();
+    scope = !args.length && (await confirmedPush(sha, selected, base)) ? "release" : selected;
   } catch (error) {
     console.warn(
-      "Cannot establish content-only changes; running all checks.",
+      "Cannot establish change scope; running all checks.",
       error instanceof Error ? error.message : error,
     );
   }

@@ -52,7 +52,7 @@ describe("content-only check scope", () => {
     ["layout attribute", "image={photo}", "image={photo} reverse"],
     ["structure", "<h2>Draußen lernen</h2>", "<h3>Draußen lernen</h3>"],
     ["new script", "<h2>", '<script>alert("new")</script><h2>'],
-  ])("requires full checks for changed %s", async (_label, from, to) => {
+  ])("excludes changed %s from editorial changes", async (_label, from, to) => {
     expect(await isContentChange(filename, page, page.replace(from, to))).toBe(false);
   });
 
@@ -73,10 +73,10 @@ describe("content-only check scope", () => {
     ".github/workflows/publish.yml",
     "src/assets/images/new.svg",
     "public/new.js",
-  ])("requires full checks for %s", async (path) => {
+  ])("excludes %s from editorial changes", async (path) => {
     expect(await isContentChange(path)).toBe(false);
   });
-  it("requires full checks for new or deleted pages", async () => {
+  it("excludes new or deleted pages from editorial changes", async () => {
     expect(await isContentChange(filename, undefined, page)).toBe(false);
     expect(await isContentChange(filename, page, undefined)).toBe(false);
   });
@@ -96,6 +96,20 @@ describe("content-only check scope", () => {
     git("commit", "--quiet", "-m", "Initial");
     return { root, git, base: git("rev-parse", "HEAD") };
   }
+
+  it("separates website code from shared and administrative changes", async () => {
+    const { root, git, base } = await repository();
+    await mkdir(join(root, "src/layouts"), { recursive: true });
+    await writeFile(join(root, "src/layouts/Layout.astro"), "<main/>");
+    git("add", ".");
+    git("commit", "-qm", "Layout");
+    expect(await checkScope(root, base)).toBe("website");
+    await mkdir(join(root, "src/styles"));
+    await writeFile(join(root, "src/styles/job-posting.css"), "html {}");
+    git("add", ".");
+    git("commit", "-qm", "Shared style");
+    expect(await checkScope(root, base)).toBe("full");
+  });
 
   it("includes unvalidated code from earlier commits since the live baseline", async () => {
     const { root, git, base } = await repository();

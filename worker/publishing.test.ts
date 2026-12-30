@@ -605,9 +605,17 @@ test("binds one dispatch nonce to one signed run and attempt before allowing cal
         commit: "a".repeat(40),
       }),
     ).rejects.toMatchObject({ status: 409, code: "publish_state" });
-    const claimed = await (
-      await run(publishing, await runnerRequest(job.id, job.attempt))
-    ).json<{ id: string; mutations: unknown[] }>();
+    const claim = await run(publishing, await runnerRequest(job.id, job.attempt));
+    const key = claim.headers.get("x-monte-artifact-key");
+    expect(key).toMatch(/^[a-zA-Z0-9_-]{43}$/);
+    const claimed = await claim.json<{ id: string; mutations: unknown[] }>();
+    expect(JSON.stringify(claimed)).not.toContain(key);
+    expect(await publishing.list().text()).not.toContain(key);
+    expect(
+      (await run(publishing, await runnerRequest(job.id, job.attempt))).headers.get(
+        "x-monte-artifact-key",
+      ),
+    ).toBe(key);
     expect(claimed.id).toBe(job.id);
     expect(claimed.mutations).toHaveLength(1);
     await expect(
@@ -648,6 +656,7 @@ test("verifies live release before publication and keeps commit identity immutab
       ).status,
     ).toBe(200);
     expect(store.get<Change>(`change:${job.id}`)?.status).toBe("published");
+    expect(store.get(`change:${job.id}`)).not.toHaveProperty("artifactKey");
     await expect(run(publishing, callback, { status: "failed" })).rejects.toMatchObject({
       status: 409,
       code: "publish_state",

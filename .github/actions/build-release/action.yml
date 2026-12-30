@@ -1,0 +1,60 @@
+name: Check and package a Monte release
+description: Build the selected revision once and keep pending administration files private
+inputs:
+  scope:
+    description: Selected checks
+    required: true
+outputs:
+  artifact:
+    description: Immutable release artifact ID
+    value: ${{ steps.upload.outputs.artifact-id }}
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/image-cache
+    - if: inputs.scope == 'full'
+      shell: bash
+      run: node_modules/.bin/playwright install --with-deps --only-shell chromium
+    - name: Check and build
+      shell: bash
+      env:
+        CHECK_SCOPE: ${{ inputs.scope }}
+      run: |
+        # Diagnostics may contain uncommitted filenames, YAML or email addresses.
+        if [ -n "$MONTE_CHANGE_ID" ]; then exec >/dev/null 2>&1; fi
+        case "$CHECK_SCOPE" in
+          release) test "$GITHUB_EVENT_NAME" = push && test -z "$MONTE_CHANGE_ID" || exit 1
+                   npm run build:release ;;
+          content|website) npm run "test:$CHECK_SCOPE" ;;
+          full) npm run test:ci ;;
+          *) exit 1 ;;
+        esac
+    - name: Prepare and check the production package
+      shell: bash
+      run: |
+        if [ -n "$MONTE_CHANGE_ID" ]; then exec >/dev/null 2>&1; fi
+        node scripts/prune-image-cache.mjs
+        node scripts/image-cache.mjs publish
+        node_modules/.bin/tsx scripts/publish.ts stamp
+        node scripts/check-static-assets.mjs
+        npm run check:email-exposure
+        node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config wrangler.admin.jsonc --outdir "$RUNNER_TEMP/monte-worker"
+        mkdir -p "$RUNNER_TEMP/monte-release/worker"
+        cp "$RUNNER_TEMP/monte-worker/index.js" "$RUNNER_TEMP/monte-release/worker/index.js"
+        mv dist dist-admin "$RUNNER_TEMP/monte-release/"
+        mkdir -p "$RUNNER_TEMP/monte-upload"
+        if [ -n "$MONTE_CHANGE_ID" ]; then
+          tar -cf "$RUNNER_TEMP/monte-release.tar" -C "$RUNNER_TEMP/monte-release" dist dist-admin worker
+          node_modules/.bin/tsx scripts/publish.ts seal
+          mv "$RUNNER_TEMP/monte-release.tar.jwe" "$RUNNER_TEMP/monte-upload/"
+        else
+          mv "$RUNNER_TEMP/monte-release" "$RUNNER_TEMP/monte-upload/release"
+        fi
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      id: upload
+      with:
+        name: monte-release-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/monte-upload/
+        if-no-files-found: error
+        include-hidden-files: true
+        retention-days: 1

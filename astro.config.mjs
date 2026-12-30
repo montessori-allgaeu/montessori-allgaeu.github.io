@@ -1,4 +1,5 @@
 import { defineConfig, sharpImageService } from "astro/config";
+import { imageOptions } from "./scripts/image-settings.mjs";
 import { fileURLToPath } from "node:url";
 import { keepPublishedDownloads } from "./scripts/published-downloads.ts";
 import sitemap from "@astrojs/sitemap";
@@ -17,10 +18,7 @@ export default defineConfig({
   output: "static",
   trailingSlash: "always",
   image: {
-    service: sharpImageService({
-      avif: { quality: 60, effort: 6 },
-      webp: { quality: 82, effort: 6 },
-    }),
+    service: sharpImageService(imageOptions),
   },
   integrations: [
     {

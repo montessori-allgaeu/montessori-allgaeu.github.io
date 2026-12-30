@@ -98,14 +98,8 @@ npx prettier --write --ignore-unknown <datei1> <datei2> ...
 ## Verifikation nach Änderungstyp
 
 - Reine Text- oder Contentänderungen: `git diff --check`; keine Tests. Die betroffene Seite nur dann im Browser prüfen, wenn Umfang oder Zeilenlänge das Layout sichtbar beeinflussen können.
-- Code-, Konfigurations- oder Strukturänderungen: Während der Arbeit die kleinste relevante Prüfung ausführen; vor Übergabe mindestens:
-
-```sh
-npm run test:ci
-git diff --check
-```
-
-- Vor einem Push den vollständigen ausgehenden Stand prüfen. Bei ausschließlich bereits committeten Änderungen kann `npm run check:scope -- <bereits-geprüfter-basis-commit>` den Umfang bestimmen: `content` verlangt `npm run test:content`, `full` verlangt `npm run test:ci`. Die Basis muss den gesamten ungeprüften Bereich einschließen. Nicht auflösbare Basen, ein nicht sauberer Arbeitsstand oder unbekannte Änderungstypen führen zur vollständigen Suite. In der Veröffentlichungs-Pipeline ist die Basis der zuletzt live bestätigte Commit. Der kürzere Pfad behält Formatierung, Linting, Typprüfungen, Unit-Tests, beide Builds, Asset-Grenzen und E-Mail-Prüfung bei; nur Worker-Integrations-, Dev-Starter- und Verwaltungs-Browsertests entfallen.
+- Bei Code-, Konfigurations- oder Strukturänderungen während der Arbeit gezielt testen. Nach der Formatierung eigene Dateien stagen und vor dem Commit `npm run test:changed`, `git diff --check` und `git diff --cached --check` ausführen. Für geteilte Module, Konfiguration, Veröffentlichung, Verwaltung, unbekannte Änderungen oder unsichere Basis ist die vollständige Suite Pflicht (`npm run test:ci`). Für reine Website-Änderungen an Astro-Seiten, Komponenten, Layouts oder `src/styles/global.css` genügt der Pfad `website`. Dieser und `content` behalten Formatierung, Linting, Typprüfungen, Unit-Tests, beide Builds, Asset-Grenzen und E-Mail-Prüfung bei.
+- Vor einem ausdrücklich beauftragten Push den gesamten ausgehenden Stand nach dem Fetch prüfen. Auf sauberem `main` zuerst `npm run test:push` ausführen. Es prüft ab `origin/main` und verwendet einen passenden lokalen Nachweis über denselben Git-Baum höchstens eine Stunde lang. Danach `npm run push:checked` für den autorisierten Push und den zugehörigen GitHub-Prüfstatus verwenden. Bei fehlender Statusbestätigung den Push nicht wiederholen. GitHub prüft bei fehlendem Nachweis selbst. Remote-Commit und Veröffentlichung weiterhin bestätigen, während des erwarteten Abschlusses den Status in kurzen Abständen von etwa zehn Sekunden abrufen. Unverwandte Änderungen nicht stagen. Einzelheiten in der [README](README.md#lokale-prüfung-und-autorisierter-push).
 - UI-Änderungen: Zusätzlich den betroffenen Kernpfad auf Desktop und Mobil im Browser prüfen, wenn sich Layout, Navigation, responsives Verhalten, Interaktion oder visuelle Hierarchie ändern. Die Prüfung auf die tatsächlich betroffenen Pfade begrenzen.
 - Nicht ausgeführte oder fehlgeschlagene Prüfungen mit Grund und konkreten manuellen Prüfschritten dokumentieren.
 

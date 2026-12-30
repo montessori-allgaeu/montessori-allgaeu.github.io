@@ -2,6 +2,7 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
+import { openCandidate, sealCandidate } from "./private-artifact";
 import { validateMedia } from "../worker/media";
 import {
   assertCurrentHead,
@@ -255,7 +256,14 @@ async function commit(): Promise<void> {
 }
 
 async function stamp(): Promise<void> {
-  const release = assertCurrentHead(root);
+  const release = changeId
+    ? commitSchema.parse(process.env.MONTE_RELEASE_COMMIT)
+    : assertCurrentHead(root);
+  if (changeId) {
+    const state = await readState();
+    assertCurrentHead(root, state.base);
+    if (git(root, ["rev-parse", "HEAD"]) !== release) throw new StaleRelease();
+  }
   for (const directory of ["dist", "dist-admin"])
     await writeFile(
       join(root, directory, "version.json"),
@@ -276,30 +284,59 @@ async function checkHead(): Promise<void> {
   assertCurrentHead(root);
 }
 
+async function privateArtifact(open: boolean) {
+  if (!changeId || !process.env.RUNNER_TEMP) throw new Error("Kein Verwaltungsauftrag.");
+  const release = commitSchema.parse(process.env.MONTE_RELEASE_COMMIT);
+  if (open) assertCurrentHead(root, release);
+  else assertCurrentHead(root, (await readState()).base);
+  if (git(root, ["rev-parse", "HEAD"]) !== release) throw new StaleRelease();
+  const response = await api("");
+  if (!response.ok) throw new Error("Der Auftrag ist nicht mehr aktiv.");
+  const operation = publishOperationSchema.parse(await response.json());
+  if (
+    operation.id !== changeId ||
+    (open && operation.commit !== commitSchema.parse(process.env.MONTE_COMMITTED_CHANGE))
+  )
+    throw new Error("Falscher Veröffentlichungsauftrag.");
+  const key = z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .parse(response.headers.get("x-monte-artifact-key"));
+  const file = join(process.env.RUNNER_TEMP, "monte-release.tar");
+  if (open) {
+    const sealed = await readFile(file + ".jwe", "utf8");
+    await writeFile(file, await openCandidate(sealed, key, release), { flag: "wx", mode: 0o600 });
+  } else {
+    await writeFile(file + ".jwe", await sealCandidate(await readFile(file), key, release), {
+      flag: "wx",
+      mode: 0o600,
+    });
+  }
+}
+
 async function verify(): Promise<void> {
   const release = assertCurrentHead(root);
   const commit = process.env.MONTE_COMMITTED_CHANGE;
-  for (const name of ["PUBLIC_SITE_URL", "ADMIN_ORIGIN"]) {
-    let verified = false;
-    for (let index = 0; index < 12; index += 1) {
-      try {
-        const response = await fetch(`${origin(name)}/version.json?release=${release}`, {
-          cache: "no-store",
-          redirect: "error",
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (response.ok && ((await response.json()) as { commit?: string }).commit === release) {
-          verified = true;
-          break;
+  await Promise.all(
+    ["PUBLIC_SITE_URL", "ADMIN_ORIGIN"].map(async (name) => {
+      for (let index = 0; index < 12; index += 1) {
+        try {
+          const response = await fetch(`${origin(name)}/version.json?release=${release}`, {
+            cache: "no-store",
+            redirect: "error",
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (response.ok && ((await response.json()) as { commit?: string }).commit === release) {
+            return;
+          }
+        } catch {
+          /* Deployment propagation is bounded and retryable. */
         }
-      } catch {
-        /* Deployment propagation is bounded and retryable. */
+        if (index < 11) await delay(index < 3 ? 1500 : 7000);
       }
-      await delay(5_000);
-    }
-    if (!verified)
       throw new Error("Die veröffentlichte Version konnte noch nicht bestätigt werden.");
-  }
+    }),
+  );
   assertCurrentHead(root);
   if (changeId)
     await status({
@@ -337,6 +374,7 @@ async function main(): Promise<void> {
   else if (command === "candidate") await recordCandidate();
   else if (command === "commit") await commit();
   else if (command === "stamp") await stamp();
+  else if (command === "seal" || command === "open") await privateArtifact(command === "open");
   else if (command === "check-head") await checkHead();
   else if (command === "verify") await verify();
   else if (command === "failure") await failure();

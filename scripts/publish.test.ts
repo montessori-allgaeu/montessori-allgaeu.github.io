@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -336,7 +336,9 @@ describe("integrity and retry safety", () => {
       git(directory, ["checkout", "--detach", "--quiet", commit]);
       const stateFile = join(runner, "monte-publish-123-1.json");
       await writeFile(stateFile, JSON.stringify({ base: commit, paths: [], commit }));
-      const result = runPublisher(directory, runner, command);
+      const result = runPublisher(directory, runner, command, undefined, {
+        MONTE_RELEASE_COMMIT: commit,
+      });
       expect(result.status).toBe(1);
       expect(JSON.parse(await readFile(stateFile, "utf8"))).toMatchObject({
         commit,
@@ -344,6 +346,48 @@ describe("integrity and retry safety", () => {
       });
     },
   );
+
+  it("stamps and privately transfers the checked package before releasing the approved commit", async () => {
+    const directory = await repository();
+    const remote = await temporaryDirectory();
+    const runner = await temporaryDirectory();
+    const base = git(directory, ["rev-parse", "HEAD"]);
+    git(remote, ["init", "--bare", "--quiet"]);
+    git(directory, ["remote", "add", "origin", remote]);
+    git(directory, ["push", "--quiet", "origin", "HEAD:refs/heads/main"]);
+    git(directory, ["commit", "--quiet", "--allow-empty", "-m", "Candidate"]);
+    const release = git(directory, ["rev-parse", "HEAD"]);
+    const env = { MONTE_RELEASE_COMMIT: release, MONTE_COMMITTED_CHANGE: release };
+    await writeFile(join(runner, "monte-publish-123-1.json"), JSON.stringify({ base, paths: [] }));
+    for (const dir of ["dist", "dist-admin"]) await mkdir(join(directory, dir));
+    const stamp = runPublisher(directory, runner, "stamp", undefined, env);
+    expect(stamp.status, stamp.stderr).toBe(0);
+    for (const dir of ["dist", "dist-admin"])
+      expect(JSON.parse(await readFile(join(directory, dir, "version.json"), "utf8"))).toEqual({
+        commit: release,
+      });
+    const operation = {
+      id: "ab8a168c-97aa-4ee2-b3c4-233611bc940d",
+      requestId: randomUUID(),
+      mutations: [{ collection: "events", id: "event", baseVersion: null, data: {} }],
+      uploads: [],
+    };
+    const response = (commit?: string) => `globalThis.fetch = async (input) => {
+        if (new URL(input).origin === 'https://oidc.example.test') return Response.json({value:'fixture'});
+        return Response.json(${JSON.stringify({ ...operation, commit })},{headers:{'x-monte-artifact-key':'${"a".repeat(43)}'}});
+    };`;
+    const archive = join(runner, "monte-release.tar");
+    await writeFile(archive, "private release");
+    const seal = runPublisher(directory, runner, "seal", response(), env);
+    expect(seal.status, seal.stderr).toBe(0);
+    await rm(archive);
+    expect(runPublisher(directory, runner, "open", response(release), env).status).toBe(1);
+    await expect(readFile(archive)).rejects.toThrow();
+    git(directory, ["push", "--quiet", "origin", "HEAD:refs/heads/main"]);
+    const open = runPublisher(directory, runner, "open", response(release), env);
+    expect(open.status, open.stderr).toBe(0);
+    expect(await readFile(archive, "utf8")).toBe("private release");
+  }, 15000);
 
   it("reproduces the private candidate and pushes only the exact validated commit", async () => {
     const validation = await repository();
